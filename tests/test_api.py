@@ -99,3 +99,20 @@ def test_llm_timeout_still_200(tmp_path):
 def test_token_file_private(tmp_path):
     create_app(tmp_path, llm=None)
     assert oct((tmp_path / ".admin_token").stat().st_mode)[-3:] == "600"
+
+
+def test_env_token_and_short_token_rejected(tmp_path, monkeypatch):
+    monkeypatch.setenv("UMT_ADMIN_TOKEN", "a-long-enough-secret-123")
+    a = create_app(tmp_path, llm=None)
+    assert a.state.token == "a-long-enough-secret-123" and not (tmp_path / ".admin_token").exists()
+    monkeypatch.setenv("UMT_ADMIN_TOKEN", "short")
+    with pytest.raises(RuntimeError):
+        create_app(tmp_path, llm=None)
+
+
+def test_rate_limit_uses_forwarded_ip_when_trusted(tmp_path, monkeypatch):
+    monkeypatch.setenv("UMT_TRUST_PROXY", "1")
+    c = TestClient(create_app(tmp_path, llm=None, rate=2))
+    h = lambda ip: {"X-Forwarded-For": f"9.9.9.9, {ip}"}
+    assert [c.post("/api/ask", json=dict(q="sequencer"), headers=h("1.1.1.1")).status_code for _ in range(3)] == [200, 200, 429]
+    assert c.post("/api/ask", json=dict(q="sequencer"), headers=h("2.2.2.2")).status_code == 200

@@ -107,7 +107,7 @@ V.analysis = async () => {
         <label>Data type<select name="data_type">${A.data_types.map(d => html`<option>${d}</option>`)}</select></label>
         <label>Analysis<select name="analysis"><option value="advise">Not sure, advise me</option>${A.items.map(a => html`<option value="${a.key}">${a.name}</option>`)}</select></label>
         <label class="full">Project summary<textarea name="summary" rows="5" required minlength="10" maxlength="2000" placeholder="Aim, number of samples, where the data is, permit or ethics reference"></textarea></label>
-        <div class="full row"><button class="btn" id="rsub">Submit request</button><span class="note" id="rmsg">Requests are reviewed before any work starts.</span></div>
+        <div class="full row"><button class="btn" id="rsub">Submit request</button><span class="note" id="rmsg">Prototype: use test details only. Requests are reviewed before any work starts.</span></div>
       </form></div>
     <div class="ai" id="triage"><h4>AI assistant</h4><p class="note">Start describing your project. I will suggest an analysis and list anything a reviewer will ask for.</p></div>
   </div>`);
@@ -181,7 +181,7 @@ V.proposals = async () => {
     <label class="full">Methods<textarea name="methods" rows="4" maxlength="4000" placeholder="Samples, sequencing, analyses, statistics"></textarea></label>
     <label class="full">Data needed<textarea name="data_needed" rows="2" maxlength="2000" placeholder="Existing hub data, new sequencing, public datasets"></textarea></label>
     <label class="full">Timeline<textarea name="timeline" rows="2" maxlength="1000" placeholder="Months or dates; permit and ethics steps"></textarea></label>
-    <div class="full row"><button class="btn alt" data-submit="0">Save draft</button><button class="btn" data-submit="1">Submit for review</button><span class="note" id="pmsg"></span></div>
+    <div class="full row"><button class="btn alt" data-submit="0">Save draft</button><button class="btn" data-submit="1">Submit for review</button><span class="note" id="pmsg">Prototype: use test details only.</span></div>
   </form></div><div class="ai" id="pcheck"><h4>AI proposal check</h4><p class="note">Start writing; the check updates as you type.</p></div></div>`);
   const f = $("#pf");
   const live = debounce(async () => {

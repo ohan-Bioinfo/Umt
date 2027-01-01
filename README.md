@@ -18,6 +18,9 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider tests
 ```
 The reviewer token is in `data/.admin_token` (mode 600). Not installed as a service: a systemd unit and any Tailscale exposure need Ibrahim's approval.
 
+## Hosted (Railway prototype)
+Env: `UMT_HOSTED=1` (binds 0.0.0.0:$PORT), `UMT_DATA=/data` (volume), `UMT_ADMIN_TOKEN` (secret, 16+ chars), `UMT_TRUST_PROXY=1`. Start command and health check `/healthz` are in `railway.json`. Prototype only: SQLite on a volume, use test details, no real accounts.
+
 ## Workflow and rules
 - Request: submitted → under_review → approved → running → done (or rejected). Proposal: draft → submitted → under_review → accepted | changes_requested.
 - Moving a request to "running" only records the decision. Nothing is launched on rack and no email is sent.

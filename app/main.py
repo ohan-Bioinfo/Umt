@@ -140,10 +140,14 @@ def create_app(data_dir: Optional[Path] = None, llm="auto", rate=20):
     snap = data_dir / "turtle_snapshot.json"
     db.seed(conn, snap if snap.exists() else ROOT / "data" / "turtle_snapshot.json")
     tok_file = data_dir / ".admin_token"
-    if not tok_file.exists():
-        tok_file.write_text(secrets.token_urlsafe(24))
-        tok_file.chmod(0o600)
-    token = tok_file.read_text().strip()
+    token = os.environ.get("UMT_ADMIN_TOKEN", "").strip()  # hosted: set as a secret variable
+    if token and len(token) < 16:
+        raise RuntimeError("UMT_ADMIN_TOKEN must be at least 16 characters")
+    if not token:
+        if not tok_file.exists():
+            tok_file.write_text(secrets.token_urlsafe(24))
+            tok_file.chmod(0o600)
+        token = tok_file.read_text().strip()
     if llm == "auto":
         m = os.environ.get("UMT_LLM_MODEL")
         llm = ai.ollama_llm(m, timeout=int(os.environ.get("UMT_LLM_TIMEOUT", "25"))) if m else None
@@ -162,8 +166,13 @@ def create_app(data_dir: Optional[Path] = None, llm="auto", rate=20):
             resp.headers["Cache-Control"] = "no-store"
         return resp
 
+    trust_proxy = os.environ.get("UMT_TRUST_PROXY") == "1"
+
     def limited(request: Request):
-        lim.check(request.client.host if request.client else "?")
+        ip = request.client.host if request.client else "?"
+        if trust_proxy and request.headers.get("x-forwarded-for"):
+            ip = request.headers["x-forwarded-for"].split(",")[-1].strip()  # last hop is added by the platform proxy
+        lim.check(ip)
 
     def admin(x_admin_token: str = Header(default="")):
         if not secrets.compare_digest(x_admin_token.encode(), token.encode()):
