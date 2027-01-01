@@ -41,7 +41,7 @@ const closeDrawer = () => { drawer.classList.remove("open"); $("#fab").style.dis
 function addMsg(cls, content) { const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = content.s; msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; return d; }
 async function ask(q) {
   openDrawer(); addMsg("u", html`${q}`);
-  const wait = addMsg("a", html`<div class="skel" style="width:160px"></div>`);
+  const wait = addMsg("a", html`<span class="thinking">${turtleSvg("mini")}<span class="note">Looking through the hub data…</span></span>`);
   try {
     const r = await api("/api/ask", { q });
     const cites = r.citations.length ? html`<span class="cite">Sources: ${r.citations.map(c => html`[${c.n}] ${c.title.slice(0, 48)} (${c.source.slice(0, 40)}) · `)}</span>` : html``;
@@ -84,6 +84,40 @@ const frohPlot = samples => { // dot plot: F-ROH (%) by sample, grouped, direct-
   return html`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Dot plot of inbreeding F-ROH in percent for six genomes: wild ${samples.filter(s => s.grp === "wild").map(s => s.froh_pct).join(" and ")}, captive higher." class="fp">${grid}${rows}<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle" class="ax">F-ROH (% of genome)</text></svg>`;
 };
 
+
+/* ---------- motion: original turtle illustration, ocean band, reveals. All CSS-driven; off for reduced-motion. ---------- */
+const MOTION_OK = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (MOTION_OK) document.documentElement.classList.add("motion");
+const hex = (x, y) => `${x - 10},${y} ${x - 5},${y - 13} ${x + 5},${y - 13} ${x + 10},${y} ${x + 5},${y + 13} ${x - 5},${y + 13}`;
+const turtleSvg = (cls = "") => html`<svg class="turtle ${cls}" viewBox="0 0 220 160" aria-hidden="true" focusable="false">
+  <path class="t-skin tail" d="M58 80 L38 75 L38 85 Z"/>
+  <path class="t-skin rf rf-a" style="transform-origin:66px 60px" d="M66 60 C52 50 36 50 26 58 C40 63 54 68 70 66 Z"/>
+  <path class="t-skin rf rf-b" style="transform-origin:66px 100px" d="M66 100 C52 110 36 110 26 102 C40 97 54 92 70 94 Z"/>
+  <path class="t-skin ff ff-a" style="transform-origin:122px 55px" d="M120 52 C126 30 144 12 176 6 C178 20 164 36 146 52 C138 58 128 60 120 58 Z"/>
+  <path class="t-skin ff ff-b" style="transform-origin:122px 105px" d="M120 108 C126 130 144 148 176 154 C178 140 164 124 146 108 C138 102 128 100 120 102 Z"/>
+  <ellipse class="t-shell" cx="100" cy="80" rx="52" ry="40"/><ellipse class="t-rim" cx="100" cy="80" rx="52" ry="40"/>
+  ${[72, 93, 114, 134].map(x => html`<polygon class="t-scute" points="${hex(x, 80)}"/>`)}
+  ${[[78, 55], [104, 52], [128, 58]].map(([x, y]) => html`<ellipse class="t-scute" cx="${x}" cy="${y}" rx="11" ry="8"/><ellipse class="t-scute" cx="${x}" cy="${160 - y}" rx="11" ry="8"/>`)}
+  <g class="head"><ellipse class="t-head" cx="162" cy="80" rx="18" ry="13"/><circle class="t-eye" cx="168" cy="73" r="2.400"/><circle class="t-eye" cx="168" cy="87" r="2.400"/></g></svg>`;
+
+const ocean = () => html`<section class="ocean" aria-label="Illustration of green turtles swimming">
+  <div class="caustic"></div>
+  ${[[18, 30, 0], [62, 70, -2.500], [40, 55, -4.500]].map(([l, t, d]) => html`<i class="rip" style="left:${l}%;top:${t}%;animation-delay:${d}s"></i>`)}
+  ${Array.from({ length: 16 }, (_, i) => html`<b class="spk" style="left:${(i * 37) % 100}%;top:${(i * 53) % 100}%;animation-delay:-${(i * 1.300).toFixed(1)}s;animation-duration:${14 + (i % 5) * 3}s"></b>`)}
+  <div class="lane l1"><div class="bobber">${turtleSvg("t1")}</div></div>
+  <div class="lane l2 r"><div class="bobber"><div class="flip">${turtleSvg("t2")}</div></div></div>
+  <div class="lane l3"><div class="bobber">${turtleSvg("t3")}</div></div>
+  <div class="ocean-copy"><span class="eyebrow">From the nesting beach to the genome</span><b>Green turtle, <i>Chelonia mydas</i></b></div>
+  <span class="ocean-tag">Illustration</span></section>`;
+
+function reveal() {
+  if (!MOTION_OK || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const t = e.target; t.classList.add("in"); io.unobserve(t); setTimeout(() => { t.classList.remove("rv", "in"); t.style.transitionDelay = ""; }, 1100); } }), { threshold: 0.1 });
+  view.querySelectorAll(".card,.stat,.rows,.band,.sec-head,.stepper,.ocean").forEach((el, i) => { el.classList.add("rv"); el.style.transitionDelay = (i % 4) * 70 + "ms"; io.observe(el); });
+  const oc = view.querySelector(".ocean");
+  if (oc) new IntersectionObserver(es => es.forEach(e => oc.classList.toggle("off", !e.isIntersecting))).observe(oc); // pause when offscreen
+}
+
 /* ---------- views ---------- */
 const V = {};
 V[""] = async () => {
@@ -110,6 +144,7 @@ V[""] = async () => {
     <div><form class="askbox" id="heroAsk"><input id="heroQ" maxlength="300" placeholder="Ask about genomes, analyses, grants, the map…" aria-label="Ask the Hub" autocomplete="off"><button class="btn">Ask</button></form>
     <div class="sugg">${ex.map(q => html`<button type="button" data-q="${q}">${q}</button>`)}</div></div></section>
   <section class="stats">${stats.map(([b, s]) => html`<div class="stat"><b>${b}</b><span>${s}</span></div>`)}</section>
+  ${ocean()}
   <div class="sec-head"><div><span class="label">What you can do</span><h2>Three ways we help.</h2></div></div>
   <div class="grid g3">${svc.map(([i, ic, t, d, hr]) => html`<a class="card svc" href="${hr}"><div><div class="row" style="justify-content:space-between"><span class="idx">${i}</span>${ico(ic)}</div><h3>${t}</h3><p>${d}</p></div><span class="go">Open <span aria-hidden="true">↗</span></span></a>`)}</div>
   <div class="sec-head"><div><span class="label">Explore the research</span><h2>Around the project.</h2></div><span class="spacer"></span>${waBtn("Chat with SEATRU", "Hello SEATRU, I have a question about the Genomics Hub.")}</div>
@@ -336,7 +371,7 @@ V.map = async () => {
   const views = { all: "300 150 2100 800", pen: "300 240 650 640", bor: "1280 190 1100 700" };
   const SC = { all: 2.4, pen: 0.8, bor: 1.3 };
   const order = [...pts.keys()].sort((x, y) => (pts[y].type === "submission") - (pts[x].type === "submission")); // submitted data underneath, sites on top
-  const drawDots = k => html`${order.map(i => { const p = pts[i], [x, y] = px(p.lon, p.lat), c = SC[k]; return html`<g class="mk" data-i="${i}" tabindex="0" role="button" aria-label="${p.label}"><circle cx="${x}" cy="${y}" r="${20 * c}" fill="${KIND[p.type][1]}" opacity=".25"/><circle cx="${x}" cy="${y}" r="${12 * c}" fill="${KIND[p.type][1]}" stroke="#fff" stroke-width="${4 * c}"/><text x="${x}" y="${y + 5 * c}" text-anchor="middle" class="mkn" style="font-size:${15 * c}px">${i + 1}</text></g>`; })}`;
+  const drawDots = k => html`${order.map(i => { const p = pts[i], [x, y] = px(p.lon, p.lat), c = SC[k]; return html`<g class="mk" data-i="${i}" tabindex="0" role="button" aria-label="${p.label}">${p.type === "umt" || p.type === "submission" ? html`<circle class="ping" cx="${x}" cy="${y}" r="${14 * c}" fill="none" stroke="${KIND[p.type][1]}" stroke-width="${3 * c}"/>` : ""}<circle cx="${x}" cy="${y}" r="${20 * c}" fill="${KIND[p.type][1]}" opacity=".25"/><circle cx="${x}" cy="${y}" r="${12 * c}" fill="${KIND[p.type][1]}" stroke="#fff" stroke-width="${4 * c}"/><text x="${x}" y="${y + 5 * c}" text-anchor="middle" class="mkn" style="font-size:${15 * c}px">${i + 1}</text></g>`; })}`;
   show(view, html`<h2 class="page">Malaysia map</h2><p class="lead">Where the hub's genomes were collected and related localities. ${G.note}</p>
     <div class="tabs" id="mv"><button class="on" data-v="all">All Malaysia</button><button data-v="pen">Peninsular</button><button data-v="bor">Borneo</button></div>
     <div class="grid g2" style="grid-template-columns:2fr 1fr;align-items:start"><div class="card" style="padding:10px;position:sticky;top:120px"><svg id="msvg" viewBox="${views.all}" role="img" aria-label="Map of Malaysia with sampling sites" style="width:100%;height:auto;display:block">
@@ -415,7 +450,7 @@ async function route() {
   $("#nav").classList.remove("open"); $("#burger").setAttribute("aria-expanded", "false");
   if (!(r in V)) return show(view, html`<div class="card"><h3>Not found</h3><a href="#/">Back to the overview</a></div>`);
   view.onclick = null; skeleton();
-  try { await V[r](); const hd = view.querySelector("h2.page"); if (hd && EYEBROW[r]) hd.insertAdjacentHTML("beforebegin", `<span class="eyebrow">${EYEBROW[r]}</span>`); } catch (e) { show(view, html`<div class="card"><h3>Something went wrong</h3><p class="err">${e.message}</p></div>`); }
+  try { await V[r](); reveal(); const hd = view.querySelector("h2.page"); if (hd && EYEBROW[r]) hd.insertAdjacentHTML("beforebegin", `<span class="eyebrow">${EYEBROW[r]}</span>`); } catch (e) { show(view, html`<div class="card"><h3>Something went wrong</h3><p class="err">${e.message}</p></div>`); }
   scrollTo(0, 0);
 }
 addEventListener("hashchange", route);
