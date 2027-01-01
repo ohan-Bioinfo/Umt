@@ -16,6 +16,11 @@ CREATE TABLE IF NOT EXISTS requests(ref TEXT PRIMARY KEY, created TEXT, name TEX
   data_type TEXT, analysis TEXT, summary TEXT, status TEXT, ai_json TEXT, reviewer_note TEXT);
 CREATE TABLE IF NOT EXISTS proposals(ref TEXT PRIMARY KEY, created TEXT, name TEXT, email TEXT, title TEXT, species TEXT,
   aims TEXT, methods TEXT, data_needed TEXT, timeline TEXT, status TEXT, ai_json TEXT, reviewer_note TEXT);
+CREATE TABLE IF NOT EXISTS sites(id INTEGER PRIMARY KEY, name TEXT UNIQUE, kind TEXT, lat REAL, lon REAL, note TEXT, source TEXT);
+CREATE TABLE IF NOT EXISTS grants(id INTEGER PRIMARY KEY, name TEXT UNIQUE, funder TEXT, scope TEXT, focus TEXT, summary TEXT, url TEXT, verified_on TEXT);
+CREATE TABLE IF NOT EXISTS submissions(ref TEXT PRIMARY KEY, created TEXT, name TEXT, email TEXT, sample_id TEXT, species TEXT, site TEXT, collected TEXT,
+  data_type TEXT, accession TEXT, storage TEXT, lat REAL, lon REAL, notes TEXT, status TEXT, reviewer_note TEXT);
+CREATE TABLE IF NOT EXISTS news_cache(key TEXT PRIMARY KEY, fetched REAL, payload TEXT);
 CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, ts TEXT, kind TEXT, ref TEXT, actor TEXT, detail TEXT);
 """
 
@@ -47,6 +52,28 @@ ANALYSES = [
     ("identity", "Identity check against public genomes", "Compare your genomes with public genomes to confirm identity.",
      "WGS", "Reads or variant calls", "Identity / relatedness report",
      "identity check public genome relatedness kinship parentage relatedness king"),
+]
+
+
+# Coordinates rounded to 0.1 degree (about 10 km) on purpose: nesting sites are sensitive. Looked up with OpenStreetMap Nominatim on 2027-01-01.
+SITES = [
+    ("Chagar Hutang, Pulau Redang", "umt", 5.8, 103.0, "Wild nesting site where the wild-group genomes were collected.", "facts: wild_site"),
+    ("TCIC, Rantau Abang", "umt", 4.9, 103.4, "Captive site where the captive-group genomes were collected.", "facts: captive_site"),
+    ("Mabul Island, Sabah", "literature", 4.2, 118.6, "Locality of a listed paper on chelonid alphaherpesvirus 5 in Malaysian marine turtles.", "literature: doi 10.1007/s11259-026-11645-y"),
+    ("Sarawak (region)", "analysis", 2.5, 113.0, "Region used as the comparison origin in analysis C (control region, Redang vs Sarawak). State centre, not a site.", "project progress: step C"),
+]
+# Verified against each funder's own page on 2027-01-01. Deadlines and amounts are deliberately NOT stated: always check the funder page.
+GRANTS = [
+    ("MyGRANTS (FRGS, ERGS, PRGS, TRGS, LRGS, RAGS)", "Ministry of Higher Education Malaysia", "malaysia", "research universities fundamental research",
+     "One-stop portal for MoHE research grants. Its page lists FRGS, ERGS, PRGS, TRGS, LRGS and RAGS.", "https://www.mohe.gov.my/en/services/research/mygrants"),
+    ("Species Conservation Fund grants", "Mohamed bin Zayed Species Conservation Fund", "global", "species conservation animals plants fungi",
+     "Targeted grants for individual species conservation, global focus, open to all animals, plants and fungi. Funding rounds are held in January, May and September/October.", "https://www.speciesconservation.org/biodiversity-nature-people/conservation-philanthropy/grants/"),
+    ("Small Grants", "The Rufford Foundation", "global", "nature conservation early-career pilot projects",
+     "Grant funding for nature conservation programmes and pilot projects, with projects in most developing countries.", "https://www.rufford.org/"),
+    ("Save Our Species", "IUCN Save Our Species", "global", "threatened species conservation action",
+     "Supports science-based conservation action for threatened species. Check the site for current calls and partnership options.", "https://www.iucnsos.org/"),
+    ("Whitley Awards", "Whitley Fund for Nature", "global", "grassroots conservation leaders awards",
+     "UK charity funding conservation leaders through the Whitley Awards and longer-term funding, across 84 countries.", "https://whitleyaward.org/"),
 ]
 
 
@@ -88,6 +115,10 @@ def seed(conn, snapshot_path):
     for s in d["samples"]:
         conn.execute("INSERT OR REPLACE INTO datasets(id,kind,accession,title,url,note) VALUES((SELECT id FROM datasets WHERE accession=?),?,?,?,?,?)",
                      (s["ena_run"], "ENA run", s["ena_run"], f"Reads for {s['sample']}", f"https://www.ebi.ac.uk/ena/browser/view/{s['ena_run']}", s["group_label"]))
+    for n, k, la, lo, note, src in SITES:
+        conn.execute("INSERT OR REPLACE INTO sites(id,name,kind,lat,lon,note,source) VALUES((SELECT id FROM sites WHERE name=?),?,?,?,?,?,?)", (n, n, k, la, lo, note, src))
+    for n, f, sc, fo, su, u in GRANTS:
+        conn.execute("INSERT OR REPLACE INTO grants(id,name,funder,scope,focus,summary,url,verified_on) VALUES((SELECT id FROM grants WHERE name=?),?,?,?,?,?,?,?)", (n, n, f, sc, fo, su, u, "2027-01-01"))
     conn.commit()
     conn.execute("INSERT INTO events(ts,kind,ref,actor,detail) SELECT datetime('now'),'seed','-','system',? WHERE NOT EXISTS(SELECT 1 FROM events WHERE kind='seed' AND detail=?)",
                  (d["generated"], d["generated"]))
