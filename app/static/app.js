@@ -93,9 +93,9 @@ const stageDefs = h => [
 /* ---------- views ---------- */
 const V = {};
 V[""] = async () => {
-  const [o, S] = await Promise.all([api("/api/overview"), api("/api/samples")]), h = o.headline;
+  const [o, S, M, G] = await Promise.all([api("/api/overview"), api("/api/samples"), fetch("/static/my_map.json").then(r => r.json()), api("/api/map")]), h = o.headline, mk = mapKit(M, G);
   const stats = [[`${h.genomes}`, "whole genomes sequenced"], [`${range(h.depth_dedup)}x`, "depth per genome"], [`${range(h.het_pct)} %`, "genome-wide heterozygosity"], [`${h.unrelated_pairs[0]} of ${h.unrelated_pairs[1]}`, "sample pairs unrelated"]];
-  const ex = ["How inbred are wild versus captive turtles?", "Where can I download the reads?", "Which analyses need 16S data?", "Which grants fit sea turtle work?"];
+  const ex = ["How inbred are wild versus captive turtles?", "Where can I download the reads?", "Which public BioProjects are from Malaysia?", "Which grants fit sea turtle work?"];
   const svc = [["01", "dna", "Request an analysis", `Choose from ${o.counts.analyses} bioinformatics analyses. The AI checks your request before a reviewer sees it.`, "#/analysis"],
     ["02", "db", "Retrieve data", `${o.counts.samples} genomes, public ENA accessions and key results, each with its source file. Export as CSV.`, "#/data"],
     ["03", "doc", "Submit a proposal", "Get an instant completeness score, related hub data and funders that may fit.", "#/proposals"]];
@@ -123,13 +123,15 @@ V[""] = async () => {
       <p class="note" style="font-size:15px">F-ROH is the share of the genome in long stretches where both copies are identical, a marker of inbreeding. Wild ${range(h.froh_wild)} %, captive ${range(h.froh_captive)} %. This is ${S.items.filter(x => x.grp === "wild").length} wild and ${S.items.filter(x => x.grp !== "wild").length} captive genomes: a small sample, not a population estimate.</p></div>
     <figure class="card fig" style="margin:0"><div class="head"><span class="label">Inbreeding by genome</span></div><div class="legend">${GROUPS.map(([g, l, c]) => html`<span><i style="background:${c}"></i>${l}</span>`)}</div><div class="plot">${frohPlot(S.items)}</div>
       <figcaption class="cap">F-ROH, % of genome · n = ${S.items.length} genomes · Source: Iter-1 analysis on rack, snapshot ${o.generated.slice(0, 10)}</figcaption></figure></section>
+  <section class="mapband"><div class="sec-head" style="margin:0 0 22px"><div><span class="label">Malaysia map</span><h2>From Pulau Redang to Rantau Abang.</h2></div><span class="spacer"></span></div>
+    <p class="note" style="font-size:15px;max-width:720px;margin:-6px 0 22px">The wild genomes come from the Chagar Hutang nesting site on Pulau Redang, the captive ones from the Turtle Conservation and Information Centre at Rantau Abang, both in Terengganu. Each place lists the public SRA and BioProject records tied to it. Positions are rounded to about 10 km to protect nesting sites.</p>${mapBlock(mk, true)}</section>
   <div class="sec-head"><div><span class="label">What you can do</span><h2>Three ways we help.</h2></div></div>
   <div class="grid g3">${svc.map(([i, ic, t, d, hr]) => html`<a class="card svc" href="${hr}"><div><div class="row" style="justify-content:space-between"><span class="idx">${i}</span>${ico(ic)}</div><h3>${t}</h3><p>${d}</p></div><span class="go">Open <span aria-hidden="true">↗</span></span></a>`)}</div>
   <div class="sec-head"><div><span class="label">Explore the research</span><h2>Around the project.</h2></div><span class="spacer"></span>${waBtn("Chat with SEATRU", "Hello SEATRU, I have a question about the Genomics Hub.")}</div>
   <nav class="rows" aria-label="Research sections">${more.map(([ic, t, d, hr]) => html`<a href="${hr}">${ico(ic)}<div><b>${t}</b><small>${d}</small></div><span class="go" aria-hidden="true">→</span></a>`)}</nav>
   <section class="band"><div class="row" style="margin-bottom:22px"><div><span class="label">Project progress</span><h2 style="font-size:1.75rem;margin-top:8px">Green turtle genomes</h2></div><span class="spacer"></span><a class="btn alt sm" href="#/ongoing">Full status</a></div>${stepper(o.pipeline)}
     <p class="note" style="margin:26px 0 0">Species in the hub: ${o.species.map(x => x.name + " (" + x.latin + ", " + x.genomes + " genomes, " + x.bioproject + ")").join("; ")}. More species can be added by the department.</p></section>`);
-  SeqStage.mount($("#stage"), stageDefs(h));
+  SeqStage.mount($("#stage"), stageDefs(h)); wireMap(mk);
   $("#heroAsk").onsubmit = e => { e.preventDefault(); const q = $("#heroQ").value.trim(); if (q.length >= 2) { $("#heroQ").value = ""; ask(q); } };
   view.querySelectorAll(".sugg button").forEach(b => b.onclick = () => ask(b.dataset.q));
   $("#foot").textContent = `Built from the rack analysis snapshot of ${o.generated.replace("T", " ")}. Prototype. Research data only; not for clinical or veterinary diagnosis. Raw reads: ENA ${o.species[0].bioproject}.`;
@@ -193,8 +195,8 @@ function triageView(t) {
 }
 
 V.data = async () => {
-  const [S, D, F, L, SB] = await Promise.all([api("/api/samples"), api("/api/datasets"), api("/api/facts"), api("/api/literature"), api("/api/submissions/approved")]);
-  let tab = "genomes", q = "", grp = "";
+  const [S, D, F, L, SB, PB] = await Promise.all([api("/api/samples"), api("/api/datasets"), api("/api/facts"), api("/api/literature"), api("/api/submissions/approved"), api("/api/public")]);
+  let tab = ["genomes", "datasets", "public", "results", "subs", "lit"].includes(location.hash.split("/")[2]) ? location.hash.split("/")[2] : "genomes", q = "", grp = "", pscope = "malaysia";
   const fmax = Math.max(...S.items.map(s => s.froh_pct)), hmax = Math.max(...S.items.map(s => s.het_pct));
   const col = { wild: "var(--g-wild)", captive_healthy: "var(--g-healthy)", captive_unhealthy: "var(--g-unhealthy)" };
   const bar = (v, m, c) => html`<div class="row" style="gap:8px"><div class="bar2" style="flex:1"><i style="width:${100 * v / m}%;background:${c}"></i></div><span>${v}</span></div>`;
@@ -212,14 +214,22 @@ V.data = async () => {
       <table><thead><tr><th>Type</th><th>Accession</th><th>Description</th></tr></thead><tbody>${D.items.map(d => html`<tr><td>${d.kind}</td><td><a href="${d.url}" target="_blank" rel="noopener">${d.accession}</a></td><td>${d.title}<br><span class="note">${d.note}</span></td></tr>`)}</tbody></table>`;
     if (tab === "results") return html`<div class="row" style="margin-bottom:12px"><span class="note">Every value shows the file it came from.</span><span class="spacer"></span><a class="btn alt sm" href="/api/export/facts.csv">⬇ CSV</a></div>
       <table><thead><tr><th>Result</th><th>Value</th><th>Source</th></tr></thead><tbody>${F.items.map(f => html`<tr><td>${f.key.replaceAll("_", " ")}</td><td>${vals(f.value).slice(0, 90)}</td><td class="note">${f.source}</td></tr>`)}</tbody></table>`;
+    if (tab === "public") {
+      const rowsP = PB.items.filter(x => pscope === "all" || x.malaysia || x.singapore || x.own);
+      return html`<p class="note" style="margin:0 0 12px">${PB.note}</p>
+        <div class="row" style="margin-bottom:12px"><div class="tabs" id="ps" style="margin:0"><button class="${pscope === "malaysia" ? "on" : ""}" data-p="malaysia">Malaysia and Singapore</button><button class="${pscope === "all" ? "on" : ""}" data-p="all">All species data (${new Set(PB.items.map(x => x.accession)).size} BioProjects)</button></div><span class="spacer"></span><a class="btn alt sm" href="/api/export/public.csv">Download CSV</a></div>
+        <table><thead><tr><th>BioProject</th><th>Type</th><th class="n">Runs</th><th class="n">Samples</th><th class="n">Gb</th><th>Countries</th><th>Title</th></tr></thead><tbody>${rowsP.map(x => html`<tr><td><a href="${x.url}" target="_blank" rel="noopener"><b>${x.accession}</b></a>${x.own ? html` <span class="st done">ours</span>` : ""}${x.malaysia && !x.own ? html` <span class="st running">Malaysia</span>` : ""}${x.singapore ? html` <span class="st">Singapore</span>` : ""}</td><td>${x.strategy}</td><td class="n">${x.runs}</td><td class="n">${x.samples}</td><td class="n">${x.gb}</td><td>${x.countries}</td><td>${x.title}</td></tr>`)}</tbody></table>
+        <h3 style="margin:26px 0 10px">Malaysia- and Singapore-linked records</h3><table><thead><tr><th>Record</th><th>Place</th><th>Detail</th></tr></thead><tbody>${PB.records.map(r => html`<tr><td>${accChip(r)}</td><td>${r.place}</td><td>${r.detail}<br><span class="note">checked ${r.verified}</span></td></tr>`)}</tbody></table>`;
+    }
     if (tab === "subs") return SB.items.length ? html`<table><thead><tr><th>Sample</th><th>Species</th><th>Site</th><th>Collected</th><th>Type</th><th>Accession</th></tr></thead><tbody>${SB.items.map(x => html`<tr><td><b>${x.sample_id}</b></td><td>${x.species}</td><td>${x.site}</td><td>${x.collected}</td><td>${x.data_type}</td><td>${x.accession ? html`<a href="https://www.ebi.ac.uk/ena/browser/view/${x.accession}" target="_blank" rel="noopener">${x.accession}</a>` : "none yet"}</td></tr>`)}</tbody></table>` : html`<p class="note">No approved submissions yet. <a href="#/submit">Submit sample data</a>.</p>`;
     return html`<ul class="steps">${L.items.map(l => html`<li style="display:block"><b>${l.title}</b><br><span class="note">${l.authors.split(",").slice(0, 3).join(",")}${l.authors.split(",").length > 3 ? " et al." : ""} · ${l.journal} ${l.year}${l.doi ? html` · <a href="https://doi.org/${l.doi}" target="_blank" rel="noopener">doi</a>` : ""}</span></li>`)}</ul>`;
   };
   show(view, html`<h2 class="page">Data retrieval</h2><p class="lead">Browse genomes, public accessions, key results and literature. Open, sample-ID-level data only. Not sure where something is? Ask the Hub.</p><p>${waBtn("Ask SEATRU about data", "Hello SEATRU, I would like to access data from the Sea Turtle Genomics Hub.")} <a class="btn alt sm" href="#/submit">Submit data</a></p>
-    <div class="tabs" id="tabs">${[["genomes", "Genomes"], ["datasets", "Public datasets"], ["results", "Key results"], ["subs", "Submitted data"], ["lit", "Literature"]].map(([k, n]) => html`<button data-t="${k}" class="${k === tab ? "on" : ""}">${n}</button>`)}</div>
+    <div class="tabs" id="tabs">${[["genomes", "Genomes"], ["datasets", "Our ENA runs"], ["public", "Public BioProjects"], ["results", "Key results"], ["subs", "Submitted data"], ["lit", "Literature"]].map(([k, n]) => html`<button data-t="${k}" class="${k === tab ? "on" : ""}">${n}</button>`)}</div>
     <div class="card" id="pane"></div>`);
   const draw = () => { show($("#pane"), body()); const sq = $("#sq"); if (sq) { sq.oninput = () => { q = sq.value.toLowerCase(); const p = sq.selectionStart; draw(); const n = $("#sq"); n.focus(); n.setSelectionRange(p, p); }; $("#sg").onchange = e => { grp = e.target.value; draw(); }; } };
   $("#tabs").onclick = e => { if (!e.target.dataset.t) return; tab = e.target.dataset.t; $("#tabs .on").classList.remove("on"); e.target.classList.add("on"); draw(); };
+  $("#pane").onclick = e => { const b = e.target.closest("[data-p]"); if (b) { pscope = b.dataset.p; draw(); } };
   draw();
 };
 
@@ -342,27 +352,40 @@ V.news = async () => {
   load();
 };
 
-V.map = async () => {
-  const [M, G] = await Promise.all([fetch("/static/my_map.json").then(r => r.json()), api("/api/map")]);
+function mapKit(M, G) {
   const px = (lon, lat) => [(lon - M.bbox[0]) * 100, (M.bbox[3] - lat) * 100];
-  const pts = [...G.sites.map(s => ({ ...s, label: s.name, type: s.kind })), ...G.submissions.map(s => ({ name: `Sample ${s.sample_id}`, label: `Sample ${s.sample_id}`, type: "submission", lat: s.lat, lon: s.lon, note: `${s.species} · ${s.site} · ${s.data_type} · collected ${s.collected}`, source: "approved data submission" }))];
-  const KIND = { umt: ["SEATRU genome sites", "var(--plum)"], literature: ["Literature locality", "var(--indigo)"], analysis: ["Analysis region", "var(--dim)"], submission: ["Submitted data", "var(--teal)"] };
+  const pts = [...G.sites.map(s => ({ ...s, label: s.name, type: s.kind })), ...G.submissions.map(s => ({ name: `Sample ${s.sample_id}`, label: `Sample ${s.sample_id}`, type: "submission", lat: s.lat, lon: s.lon, note: `${s.species} · ${s.site} · ${s.data_type} · collected ${s.collected}`, source: "approved data submission", records: [] }))];
+  const KIND = { umt: ["SEATRU genome sites", "var(--plum)"], literature: ["Literature locality", "var(--indigo)"], analysis: ["Analysis region", "var(--dim)"], submission: ["Submitted data", "var(--teal)"], public: ["Public records (country level)", "var(--pink)"] };
   const views = { all: "300 150 2100 800", pen: "300 240 650 640", bor: "1280 190 1100 700" };
-  const SC = { all: 2.4, pen: 0.8, bor: 1.3 };
+  const SC = { all: 2.4, pen: 0.8, bor: 1.3 }, LAB = { all: 0, pen: 13, bor: 20 };
+  const lab = p => p.label.split(",")[0].replace(" (public records)", "") + (p.records && p.records.length ? ` · ${p.records.length} record${p.records.length > 1 ? "s" : ""}` : "");
   const order = [...pts.keys()].sort((x, y) => (pts[y].type === "submission") - (pts[x].type === "submission")); // submitted data underneath, sites on top
-  const drawDots = k => html`${order.map(i => { const p = pts[i], [x, y] = px(p.lon, p.lat), c = SC[k]; return html`<g class="mk" data-i="${i}" tabindex="0" role="button" aria-label="${p.label}"><circle cx="${x}" cy="${y}" r="${20 * c}" fill="${KIND[p.type][1]}" opacity=".25"/><circle cx="${x}" cy="${y}" r="${12 * c}" fill="${KIND[p.type][1]}" stroke="#fff" stroke-width="${4 * c}"/><text x="${x}" y="${y + 5 * c}" text-anchor="middle" class="mkn" style="font-size:${15 * c}px">${i + 1}</text></g>`; })}`;
-  show(view, html`<h2 class="page">Malaysia map</h2><p class="lead">Where the hub's genomes were collected and related localities. ${G.note}</p>
-    <div class="tabs" id="mv"><button class="on" data-v="all">All Malaysia</button><button data-v="pen">Peninsular</button><button data-v="bor">Borneo</button></div>
-    <div class="grid g2" style="grid-template-columns:2fr 1fr;align-items:start"><div class="card" style="padding:10px;position:sticky;top:120px"><svg id="msvg" viewBox="${views.all}" role="img" aria-label="Map of Malaysia with sampling sites" style="width:100%;height:auto;display:block">
-      ${M.countries.filter(c => c.iso !== "MYS").map(c => html`<path d="${c.path}" class="land"/>`)}${M.countries.filter(c => c.iso === "MYS").map(c => html`<path d="${c.path}" class="my"/>`)}<g id="dots">${drawDots("all")}</g></svg></div>
-      <div class="card"><h3>Places</h3><ol class="places" id="places">${pts.map((p, i) => html`<li data-i="${i}" tabindex="0"><span class="pdot" style="background:${KIND[p.type][1]}"></span><div><b>${p.label}</b>${p.samples != null ? html` <span class="st">${p.samples} genomes</span>` : ""}<br><span class="note">${p.note}</span><br><span class="note">Source: ${p.source}</span></div></li>`)}</ol>
+  const drawDots = k => html`${order.map(i => { const p = pts[i], [x, y] = px(p.lon, p.lat), c = SC[k]; return html`<g class="mk" data-i="${i}" tabindex="0" role="button" aria-label="${p.label}">${p.type === "umt" || p.type === "submission" ? html`<circle class="ping" cx="${x}" cy="${y}" r="${14 * c}" fill="none" stroke="${KIND[p.type][1]}" stroke-width="${3 * c}"/>` : ""}<circle cx="${x}" cy="${y}" r="${20 * c}" fill="${KIND[p.type][1]}" opacity=".25"/><circle cx="${x}" cy="${y}" r="${12 * c}" fill="${KIND[p.type][1]}" stroke="#fff" stroke-width="${4 * c}"/><text x="${x}" y="${y + 5 * c}" text-anchor="middle" class="mkn" style="font-size:${15 * c}px">${i + 1}</text>${LAB[k] && p.type !== "submission" ? html`<text class="mlab" x="${x + 17 * c}" y="${y + LAB[k] * 0.35}" style="font-size:${LAB[k]}px">${lab(p)}</text>` : ""}</g>`; })}`;
+  return { M, G, pts, KIND, views, drawDots };
+}
+const accChip = r => html`<a class="acc" href="${r.url}" target="_blank" rel="noopener" title="${r.title}. ${r.detail}"><b>${r.accession}</b><small>${r.kind}</small></a>`;
+function mapBlock(k, compact) {
+  const { M, G, pts, KIND, views, drawDots } = k, v0 = compact ? "pen" : "all";
+  return html`<p class="note" style="margin:0 0 14px"><b>${G.public.studies} public <i>Chelonia mydas</i> BioProjects</b> (${G.public.runs.toLocaleString()} runs) are listed in the hub, ${G.public.malaysia_linked} linked to Malaysia. Markers show where the hub's own genomes and the Malaysia- and Singapore-linked public records come from. <a href="#/data/public">See all public BioProjects</a></p>
+    <div class="tabs" id="mv"><button class="${v0 === "all" ? "on" : ""}" data-v="all">All Malaysia</button><button class="${v0 === "pen" ? "on" : ""}" data-v="pen">Peninsular</button><button data-v="bor">Borneo</button></div>
+    <div class="grid g2 ${compact ? "mapcompact" : ""}" style="grid-template-columns:${compact ? "1.7fr 1fr" : "2fr 1fr"};align-items:start"><div class="card" style="padding:10px;${compact ? "" : "position:sticky;top:120px"}"><svg id="msvg" viewBox="${views[v0]}" role="img" aria-label="Map of Malaysia with sampling sites" style="width:100%;height:auto;display:block">
+      ${M.countries.filter(c => c.iso !== "MYS").map(c => html`<path d="${c.path}" class="land"/>`)}${M.countries.filter(c => c.iso === "MYS").map(c => html`<path d="${c.path}" class="my"/>`)}<g id="dots">${drawDots(v0)}</g></svg></div>
+      <div class="card"><h3>Places</h3><ol class="places" id="places">${pts.map((p, i) => html`<li data-i="${i}" tabindex="0"><span class="pdot" style="background:${KIND[p.type][1]}"></span><div><b>${p.label}</b>${p.samples != null ? html` <span class="st">${p.samples} genomes</span>` : ""}<br><span class="note">${p.note}</span><span class="note src"><br>Source: ${p.source}</span>${(p.records || []).length ? html`<div class="accs">${p.records.map(accChip)}</div>` : ""}</div></li>`)}</ol>
       <div class="note">${Object.values(KIND).map(([n, c]) => html`<span class="pdot" style="background:${c}"></span>${n} &nbsp;`)}</div>
-      <p style="margin-top:12px"><a class="btn alt sm" href="#/submit">Submit your sample data</a> ${waBtn("Ask about a site", "Hello SEATRU, I have a question about sampling sites on the hub map.")}</p></div></div>
-    <p class="note" style="margin-top:10px">Outlines: Natural Earth via datasets/geo-countries, simplified. Coordinates looked up with OpenStreetMap and rounded to about 10 km.</p>`);
-  $("#mv").onclick = e => { const v = e.target.dataset.v; if (!v) return; $("#mv .on").classList.remove("on"); e.target.classList.add("on"); $("#msvg").setAttribute("viewBox", views[v]); show($("#dots"), drawDots(v)); };
+      ${(G.unplaced || []).length ? html`<div class="unpl"><h3 style="margin:16px 0 8px">Malaysia, place not stated</h3><p class="note" style="margin:0 0 8px">Public records whose source gives only the country, so they are not pinned.</p><div class="accs">${G.unplaced.map(accChip)}</div></div>` : ""}
+      ${compact ? html`<p style="margin-top:14px"><a class="btn sm" href="#/map">Open the full map <span class="arr" aria-hidden="true">↗</span></a></p>` : html`<p style="margin-top:12px"><a class="btn alt sm" href="#/submit">Submit your sample data</a> ${waBtn("Ask about a site", "Hello SEATRU, I have a question about sampling sites on the hub map.")}</p>`}</div></div>`;
+}
+function wireMap(k) {
+  $("#mv").onclick = e => { const v = e.target.dataset.v; if (!v) return; $("#mv .on").classList.remove("on"); e.target.classList.add("on"); $("#msvg").setAttribute("viewBox", k.views[v]); show($("#dots"), k.drawDots(v)); };
   const pick = i => { document.querySelectorAll("#places li").forEach(li => li.classList.toggle("sel", li.dataset.i === String(i))); document.querySelectorAll(".mk").forEach(m => m.classList.toggle("sel", m.dataset.i === String(i))); };
   view.onclick = e => { const t = e.target.closest("[data-i]"); if (t) pick(t.dataset.i); };
   view.onkeydown = e => { if (e.key === "Enter") { const t = e.target.closest("[data-i]"); if (t) pick(t.dataset.i); } };
+}
+V.map = async () => {
+  const [M, G] = await Promise.all([fetch("/static/my_map.json").then(r => r.json()), api("/api/map")]), k = mapKit(M, G);
+  show(view, html`<h2 class="page">Malaysia map</h2><p class="lead">Where the hub's genomes were collected and related localities. ${G.note}</p>${mapBlock(k, false)}
+    <p class="note" style="margin-top:10px">Outlines: Natural Earth via datasets/geo-countries, simplified. Coordinates looked up with OpenStreetMap and rounded to about 10 km.</p>`);
+  wireMap(k);
 };
 
 V.grants = async () => {

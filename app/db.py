@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS grants(id INTEGER PRIMARY KEY, name TEXT UNIQUE, fund
 CREATE TABLE IF NOT EXISTS submissions(ref TEXT PRIMARY KEY, created TEXT, name TEXT, email TEXT, sample_id TEXT, species TEXT, site TEXT, collected TEXT,
   data_type TEXT, accession TEXT, storage TEXT, lat REAL, lon REAL, notes TEXT, status TEXT, reviewer_note TEXT);
 CREATE TABLE IF NOT EXISTS news_cache(key TEXT PRIMARY KEY, fetched REAL, payload TEXT);
+CREATE TABLE IF NOT EXISTS public_studies(accession TEXT, own INT, strategy TEXT, runs INT, samples INT, gb REAL, countries TEXT, title TEXT, url TEXT, malaysia INT, singapore INT, PRIMARY KEY(accession, strategy));
+CREATE TABLE IF NOT EXISTS public_records(accession TEXT PRIMARY KEY, place TEXT, kind TEXT, title TEXT, detail TEXT, url TEXT, verified TEXT);
 CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, ts TEXT, kind TEXT, ref TEXT, actor TEXT, detail TEXT);
 """
 
@@ -60,6 +62,7 @@ SITES = [
     ("Chagar Hutang, Pulau Redang", "umt", 5.8, 103.0, "Wild nesting site where the wild-group genomes were collected.", "facts: wild_site"),
     ("TCIC, Rantau Abang", "umt", 4.9, 103.4, "Captive site where the captive-group genomes were collected.", "facts: captive_site"),
     ("Mabul Island, Sabah", "literature", 4.2, 118.6, "Locality of a listed paper on chelonid alphaherpesvirus 5 in Malaysian marine turtles.", "literature: doi 10.1007/s11259-026-11645-y"),
+    ("Singapore (public records)", "public", 1.3, 103.8, "Country-level marker for public records of turtles sampled in Singapore (a BioProject on turtle herpesvirus detection and three mitogenome records).", "ENA PRJNA1491560; GenBank PZ323048-PZ323050"),
     ("Sarawak (region)", "analysis", 2.5, 113.0, "Region used as the comparison origin in analysis C (control region, Redang vs Sarawak). State centre, not a site.", "project progress: step C"),
 ]
 # Verified against each funder's own page on 2027-01-01. Deadlines and amounts are deliberately NOT stated: always check the funder page.
@@ -87,6 +90,17 @@ def connect(path):
 def init(conn):
     conn.executescript(SCHEMA)
     conn.commit()
+
+
+def seed_public(conn, path):
+    """Public SRA/BioProject/GenBank metadata (accessions only). Idempotent."""
+    d = json.loads(Path(path).read_text())
+    for s in d["studies"]:
+        conn.execute("INSERT OR REPLACE INTO public_studies VALUES(?,?,?,?,?,?,?,?,?,?,?)", (s["accession"], int(s["own"]), s["strategy"], s["runs"], s["samples"], s["gb"], s["countries"], s["title"], s["url"], int(s["malaysia"]), int(s["singapore"])))
+    for r in d["records"]:
+        conn.execute("INSERT OR REPLACE INTO public_records VALUES(?,?,?,?,?,?,?)", (r["accession"], r["place"], r["kind"], r["title"], r["detail"], r["url"], r["verified"]))
+    conn.commit()
+    return d
 
 
 def seed(conn, snapshot_path):
