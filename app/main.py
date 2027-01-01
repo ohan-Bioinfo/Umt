@@ -35,7 +35,7 @@ TEAM = [  # roles from https://seatru.umt.edu.my/our-team/ (roles only, no perso
     ("Software Engineer", 3, "Computer science"), ("Turtle Ranger Leader", 1, "Sea turtle conservation"), ("Turtle Ranger", 1, "Sea turtle conservation"),
 ]
 ROUTING = [  # suggestion only; SEATRU confirms
-    ("Analysis requests", "Assistant Team Leader (bioinformatics) reviews; Ibrahim approves any run on rack."),
+    ("Analysis requests", "Assistant Team Leader (bioinformatics) reviews; the Embryo team supplies the pipelines, and any run needs a separate approval."),
     ("Data retrieval", "Open to all; no review needed. Only open, sample-ID-level results are shown."),
     ("Proposals", "Scientific Coordinator and Team Leader review."),
 ]
@@ -311,7 +311,7 @@ def create_app(data_dir: Optional[Path] = None, llm="auto", rate=20, news_fetch=
                                                                            body.analysis, body.summary, "submitted", json.dumps(t), ""))
         log("request_submitted", ref, "student")
         conn.commit()
-        return dict(ref=ref, status="submitted", triage=t, message="Received. Nothing runs until a reviewer and Ibrahim approve it.")
+        return dict(ref=ref, status="submitted", triage=t, message="Received. Nothing runs until a reviewer approves it and the Embryo team confirms the run.")
 
     @app.post("/api/requests/track")
     def req_track(body: TrackIn, _=Depends(limited)):

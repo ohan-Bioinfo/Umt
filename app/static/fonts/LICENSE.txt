@@ -1,0 +1,1 @@
+Fonts: Jost (c) Owen Earle, IBM Plex Sans (c) IBM Corp., JetBrains Mono (c) JetBrains. All SIL Open Font License 1.1 (https://openfontlicense.org). Files copied from the Embryo website assets.
