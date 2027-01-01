@@ -1,0 +1,487 @@
+{
+ "generated": "2027-01-01T18:24:43",
+ "source_host": "rack (mr)",
+ "source_project": "/home/emz/Storage/Data/Animal/Turtle/Chelonia-mydas_UMT",
+ "species": [
+  {
+   "name": "Green turtle",
+   "latin": "Chelonia mydas",
+   "status": "active",
+   "genomes": 6,
+   "bioproject": "PRJEB123522"
+  }
+ ],
+ "headline": {
+  "genomes": 6,
+  "instrument": "Illumina NovaSeq X Plus",
+  "read_text": "150 bp paired-end reads",
+  "depth_dedup": [
+   34.5,
+   49.2
+  ],
+  "het_pct": [
+   0.314,
+   0.323
+  ],
+  "froh_wild": [
+   3.9,
+   4.4
+  ],
+  "froh_captive": [
+   5.3,
+   6.4
+  ],
+  "unrelated_pairs": [
+   15,
+   15
+  ],
+  "psmc_peak_kya": [
+   95.0,
+   98.0
+  ],
+  "viral_reads": 0,
+  "snps_M": [
+   7.25,
+   7.27
+  ],
+  "wild_site": "Chagar Hutang Turtle Sanctuary, Pulau Redang, Terengganu (wild nesting)",
+  "captive_site": "Turtle Conservation and Information Centre (TCIC), Rantau Abang, Terengganu (captive)",
+  "collected_by": "Sea Turtle Research Unit (SEATRU), Universiti Malaysia Terengganu"
+ },
+ "samples": [
+  {
+   "sample": "CH1_W",
+   "group": "wild",
+   "group_label": "Wild (Chagar Hutang, Redang)",
+   "ena_run": "ERR17696294",
+   "weight_kg": 101.3,
+   "ccl_cm": 91.0,
+   "depth_x": 34.53,
+   "map_verdict": "PASS",
+   "het_pct": 0.323,
+   "froh_pct": 3.9,
+   "cr_haplotype": "CmP87.1"
+  },
+  {
+   "sample": "CH2_W",
+   "group": "wild",
+   "group_label": "Wild (Chagar Hutang, Redang)",
+   "ena_run": "ERR17696295",
+   "weight_kg": 99.7,
+   "ccl_cm": 90.0,
+   "depth_x": 48.33,
+   "map_verdict": "PASS",
+   "het_pct": 0.318,
+   "froh_pct": 4.4,
+   "cr_haplotype": "CmP82.1"
+  },
+  {
+   "sample": "S1_H",
+   "group": "captive_healthy",
+   "group_label": "Captive, healthy (TCIC)",
+   "ena_run": "ERR17696296",
+   "weight_kg": 43.0,
+   "ccl_cm": 67.0,
+   "depth_x": 47.37,
+   "map_verdict": "PASS",
+   "het_pct": 0.316,
+   "froh_pct": 5.7,
+   "cr_haplotype": "CmP49.1"
+  },
+  {
+   "sample": "S2_H",
+   "group": "captive_healthy",
+   "group_label": "Captive, healthy (TCIC)",
+   "ena_run": "ERR17696297",
+   "weight_kg": 98.3,
+   "ccl_cm": 88.0,
+   "depth_x": 49.23,
+   "map_verdict": "PASS",
+   "het_pct": 0.315,
+   "froh_pct": 5.3,
+   "cr_haplotype": "CmP49.5"
+  },
+  {
+   "sample": "S3_U",
+   "group": "captive_unhealthy",
+   "group_label": "Captive, unhealthy (TCIC)",
+   "ena_run": "ERR17696298",
+   "weight_kg": 30.5,
+   "ccl_cm": 60.3,
+   "depth_x": 46.95,
+   "map_verdict": "PASS",
+   "het_pct": 0.314,
+   "froh_pct": 6.0,
+   "cr_haplotype": "CmP49.1"
+  },
+  {
+   "sample": "S4_U",
+   "group": "captive_unhealthy",
+   "group_label": "Captive, unhealthy (TCIC)",
+   "ena_run": "ERR17696299",
+   "weight_kg": 33.2,
+   "ccl_cm": 61.5,
+   "depth_x": 40.49,
+   "map_verdict": "PASS",
+   "het_pct": 0.314,
+   "froh_pct": 6.4,
+   "cr_haplotype": "CmP49.1"
+  }
+ ],
+ "literature": [
+  {
+   "tier": "A3: ChHV5 DNA (virus genome segments) in Malaysian turtles",
+   "year": "2026",
+   "authors": "Robben DM, Palaniappan P, Hussein MAS, Loganathan AL, Kumar VS.",
+   "title": "Temporal changes in chelonid alphaherpesvirus 5 (Scutavirus chelonidalpha5) infection among marine turtles at Mabul Island, Sabah, Malaysian Borneo.",
+   "journal": "Veterinary research communications",
+   "doi": "10.1007/s11259-026-11645-y"
+  },
+  {
+   "tier": "A2: genome segments: mtDNA, microsatellites, markers (Malaysia)",
+   "year": "2023",
+   "authors": "Joseph J, Nishizawa H, Jalimin SN, Othman R, Jaaman SA, Bali J, Xuelei Z.",
+   "title": "Health status and genetic compositions of green turtles (Chelonia mydas) foraging in Brunei Bay.",
+   "journal": "PloS one",
+   "doi": "10.1371/journal.pone.0293979"
+  },
+  {
+   "tier": "A2: genome segments: mtDNA, microsatellites, markers (Malaysia)",
+   "year": "2019",
+   "authors": "Joseph J, Nishizawa H, Alin J, Othman R, Jolis G, Isnain I, Nais J",
+   "title": "Mass sea turtle slaughter at Pulau Tiga, Malaysia: Genetic studies indicate poaching locations and its potential effects",
+   "journal": "Global Ecology and Conservation",
+   "doi": "10.1016/j.gecco.2019.e00586"
+  },
+  {
+   "tier": "A2: genome segments: mtDNA, microsatellites, markers (Malaysia)",
+   "year": "2016",
+   "authors": "Jensen M, Pilcher N, FitzSimmons N",
+   "title": "Genetic markers provide insight on origins of immature green turtles Chelonia mydas with biased sex ratios at foraging grounds in Sabah, Malaysia",
+   "journal": "Endangered Species Research",
+   "doi": "10.3354/esr00763"
+  },
+  {
+   "tier": "A2: genome segments: mtDNA, microsatellites, markers (Malaysia)",
+   "year": "2016",
+   "authors": "Joseph J, Nishizawa H, Arshaad W, Kadir S, Jaaman S, Bali J, Jamaludin N, Katoh M",
+   "title": "Genetic stock compositions and natal origin of green turtle ( Chelonia mydas ) foraging at Brunei Bay",
+   "journal": "Global Ecology and Conservation",
+   "doi": "10.1016/j.gecco.2016.01.003"
+  },
+  {
+   "tier": "A2: genome segments: mtDNA, microsatellites, markers (Malaysia)",
+   "year": "2011",
+   "authors": "Joseph J, Shaw PW.",
+   "title": "Multiple paternity in egg clutches of hawksbill turtles (Eretmochelys imbricata)",
+   "journal": "Conserv Genet",
+   "doi": "10.1007/s10592-010-0168-7"
+  },
+  {
+   "tier": "A2: genome segments: mtDNA, microsatellites, markers (Malaysia)",
+   "year": "1970",
+   "authors": "Yahya N, Hassan R, Sallehin Awang Husaini A",
+   "title": "Molecular Phylogeny of Sarawak Green Sea Turtle (Chelonia mydas) inferred by the D-loop region and 16S rRNA gene.",
+   "journal": "Borneo Journal of Resource Science and Technology",
+   "doi": "10.33736/bjrst.269.2012"
+  }
+ ],
+ "pipeline_status": [
+  {
+   "step": "Iter-1 whole-genome analysis (6 genomes)",
+   "state": "done"
+  },
+  {
+   "step": "A. Identity check vs public genomes",
+   "state": "done"
+  },
+  {
+   "step": "B. Mitogenome tree (89 sequences)",
+   "state": "done"
+  },
+  {
+   "step": "C. Control-region origin (Redang vs Sarawak)",
+   "state": "done"
+  },
+  {
+   "step": "D. Nuclear comparison with 8 public genomes",
+   "state": "running"
+  },
+  {
+   "step": "E. MIG-seq / mito-capture population structure",
+   "state": "data downloaded"
+  }
+ ],
+ "facts": {
+  "n_samples": {
+   "value": 6,
+   "source": "preanalysis/Iter-1/00_metadata/sample_metadata_curated.tsv",
+   "derivation": "rows"
+  },
+  "instrument": {
+   "value": "Illumina NovaSeq X Plus",
+   "source": "preanalysis/Iter-1/00_metadata/sample_metadata_curated.tsv",
+   "derivation": "curated, see CORRECTION_LOG.md"
+  },
+  "captive_site": {
+   "value": "Turtle Conservation and Information Centre (TCIC), Rantau Abang, Terengganu (captive)",
+   "source": "preanalysis/Iter-1/00_metadata/sample_metadata_curated.tsv",
+   "derivation": "curated"
+  },
+  "wild_site": {
+   "value": "Chagar Hutang Turtle Sanctuary, Pulau Redang, Terengganu (wild nesting)",
+   "source": "preanalysis/Iter-1/00_metadata/sample_metadata_curated.tsv",
+   "derivation": "curated"
+  },
+  "ena_bioproject": {
+   "value": "PRJEB123522",
+   "source": "preanalysis/Iter-1/00_metadata/samples_ena.tsv",
+   "derivation": "INSDC project"
+  },
+  "ena_runs": {
+   "value": "ERR17696294,ERR17696295,ERR17696296,ERR17696297,ERR17696298,ERR17696299",
+   "source": "preanalysis/Iter-1/00_metadata/samples_ena.tsv",
+   "derivation": "run per sample (sample order CH1_W,CH2_W,S1_H,S2_H,S3_U,S4_U)"
+  },
+  "ena_biosamples": {
+   "value": "SAMEA123291855,SAMEA123291856,SAMEA123291857,SAMEA123291858,SAMEA123291859,SAMEA123291860",
+   "source": "preanalysis/Iter-1/00_metadata/samples_ena.tsv",
+   "derivation": "BioSample per sample"
+  },
+  "collection_date": {
+   "value": "2023-04/2024-05",
+   "source": "preanalysis/Iter-1/00_metadata/samples_ena.tsv",
+   "derivation": "BioSample collection date (same for all six)"
+  },
+  "collected_by": {
+   "value": "Sea Turtle Research Unit (SEATRU), Universiti Malaysia Terengganu",
+   "source": "preanalysis/Iter-1/00_metadata/samples_ena.tsv",
+   "derivation": "BioSample collected_by"
+  },
+  "tissue": {
+   "value": "blood",
+   "source": "preanalysis/Iter-1/00_metadata/samples_ena.tsv",
+   "derivation": "BioSample tissue_type"
+  },
+  "sex_all": {
+   "value": "female",
+   "source": "preanalysis/Iter-1/00_metadata/samples_ena.tsv",
+   "derivation": "BioSample sex"
+  },
+  "ena_instrument": {
+   "value": "Illumina NovaSeq X Plus",
+   "source": "preanalysis/Iter-1/00_metadata/samples_ena.tsv",
+   "derivation": "read_run instrument_model"
+  },
+  "ena_read_text": {
+   "value": "150 bp paired-end reads",
+   "source": "preanalysis/Iter-1/00_metadata/raw_metadata/PRJEB123522.project.xml",
+   "derivation": "verbatim from ENA project description"
+  },
+  "ena_depth_text": {
+   "value": "mean depth of 39-58x per individual",
+   "source": "preanalysis/Iter-1/00_metadata/raw_metadata/PRJEB123522.project.xml",
+   "derivation": "verbatim from ENA project description"
+  },
+  "ena_batch_text": {
+   "value": "all six libraries in a single batch on one flow cell",
+   "source": "preanalysis/Iter-1/00_metadata/raw_metadata/PRJEB123522.project.xml",
+   "derivation": "verbatim from ENA project description"
+  },
+  "ena_permits_text": {
+   "value": "Universiti Malaysia Terengganu Research Ethics Committee approval UMT/JKEPHMK/2023/89 and Terengganu State Department of Fisheries reference DOF.TR.TCIC.2689(23)",
+   "source": "preanalysis/Iter-1/00_metadata/raw_metadata/PRJEB123522.project.xml",
+   "derivation": "verbatim from ENA project description"
+  },
+  "ena_life_stage_text": {
+   "value": "six adult female green sea turtles",
+   "source": "preanalysis/Iter-1/00_metadata/raw_metadata/PRJEB123522.project.xml",
+   "derivation": "verbatim from ENA project description"
+  },
+  "ena_bases_Gb_min": {
+   "value": 85.2,
+   "source": "preanalysis/Iter-1/00_metadata/samples_ena.tsv",
+   "derivation": "min ENA base_count / 1e9"
+  },
+  "ena_bases_Gb_max": {
+   "value": 125.2,
+   "source": "preanalysis/Iter-1/00_metadata/samples_ena.tsv",
+   "derivation": "max ENA base_count / 1e9"
+  },
+  "depth_dedup_min": {
+   "value": 34.5,
+   "source": "preanalysis/Iter-1/02_mapping/map_gate.tsv",
+   "derivation": "min autosomal_mean_depth (mosdepth -Q30, dups excluded)"
+  },
+  "depth_dedup_max": {
+   "value": 49.2,
+   "source": "preanalysis/Iter-1/02_mapping/map_gate.tsv",
+   "derivation": "max autosomal_mean_depth (mosdepth -Q30, dups excluded)"
+  },
+  "depth_raw_min": {
+   "value": 38.5,
+   "source": "preanalysis/Iter-1/02_mapping/map_gate.tsv",
+   "derivation": "min raw_mean_depth"
+  },
+  "depth_raw_max": {
+   "value": 57.8,
+   "source": "preanalysis/Iter-1/02_mapping/map_gate.tsv",
+   "derivation": "max raw_mean_depth"
+  },
+  "titv": {
+   "value": 2.19,
+   "source": "post/Iter-1/03_variants/call_gate.tsv",
+   "derivation": "titv"
+  },
+  "snp_concordance_min": {
+   "value": 0.962,
+   "source": "post/Iter-1/03_variants/call_gate.tsv",
+   "derivation": "min_concordance GATK vs bcftools"
+  },
+  "snps_both_M_min": {
+   "value": 7.25,
+   "source": "post/Iter-1/03_variants/concordance.tsv",
+   "derivation": "min n_both / 1e6 (SNPs called by both callers, per animal)"
+  },
+  "snps_both_M_max": {
+   "value": 7.27,
+   "source": "post/Iter-1/03_variants/concordance.tsv",
+   "derivation": "max n_both / 1e6 (SNPs called by both callers, per animal)"
+  },
+  "het_pct_min": {
+   "value": 0.314,
+   "source": "results/Iter-1/04_diversity/heterozygosity.tsv",
+   "derivation": "min het_per_kb/10, scope=genome id=autosomes"
+  },
+  "het_pct_max": {
+   "value": 0.323,
+   "source": "results/Iter-1/04_diversity/heterozygosity.tsv",
+   "derivation": "max het_per_kb/10, scope=genome id=autosomes"
+  },
+  "micro_gt_macro_all": {
+   "value": true,
+   "source": "results/Iter-1/04_diversity/heterozygosity.tsv",
+   "derivation": "micro het > macro het in every sample"
+  },
+  "froh_wild_pct_min": {
+   "value": 3.9,
+   "source": "results/Iter-1/04_diversity/froh.tsv",
+   "derivation": "min 100*froh_total, wild"
+  },
+  "froh_wild_pct_max": {
+   "value": 4.4,
+   "source": "results/Iter-1/04_diversity/froh.tsv",
+   "derivation": "max 100*froh_total, wild"
+  },
+  "froh_captive_pct_min": {
+   "value": 5.3,
+   "source": "results/Iter-1/04_diversity/froh.tsv",
+   "derivation": "min 100*froh_total, captive"
+  },
+  "froh_captive_pct_max": {
+   "value": 6.4,
+   "source": "results/Iter-1/04_diversity/froh.tsv",
+   "derivation": "max 100*froh_total, captive"
+  },
+  "samples_roh_gt5Mb": {
+   "value": "S3_U",
+   "source": "results/Iter-1/04_diversity/froh.tsv",
+   "derivation": "froh_gt5Mb > 0"
+  },
+  "n_pairs": {
+   "value": 15,
+   "source": "results/Iter-1/07_kinship/kinship_pairs.tsv",
+   "derivation": "rows"
+  },
+  "pairs_unrelated": {
+   "value": 15,
+   "source": "results/Iter-1/07_kinship/kinship_pairs.tsv",
+   "derivation": "relationship == unrelated"
+  },
+  "king_max": {
+   "value": 0.001,
+   "source": "results/Iter-1/07_kinship/kinship_pairs.tsv",
+   "derivation": "max king_kinship"
+  },
+  "psmc_peak_kya_min": {
+   "value": 95.0,
+   "source": "results/Iter-1/05_psmc/psmc_scaled.tsv",
+   "derivation": "min time of max Ne, boot 0, mu_scale 1 (mu 1.2e-8, g 30 y)"
+  },
+  "psmc_peak_kya_max": {
+   "value": 98.0,
+   "source": "results/Iter-1/05_psmc/psmc_scaled.tsv",
+   "derivation": "max time of max Ne, boot 0, mu_scale 1 (mu 1.2e-8, g 30 y)"
+  },
+  "cr_pipeline_novel": {
+   "value": 6,
+   "source": "results/Iter-1/06_mito/cr_haplotypes.tsv",
+   "derivation": "status == novel (indel artefact, see report 6.3)"
+  },
+  "viral_pairs_total": {
+   "value": 0,
+   "source": "results/Iter-1/08_viral/viral_summary.tsv",
+   "derivation": "sum unique_pairs, all samples x viruses"
+  },
+  "host_pairs_screened_M_min": {
+   "value": 277.0,
+   "source": "results/Iter-1/08_viral/viral_summary.tsv",
+   "derivation": "min host_reads / 1e6"
+  },
+  "host_pairs_screened_M_max": {
+   "value": 413.0,
+   "source": "results/Iter-1/08_viral/viral_summary.tsv",
+   "derivation": "max host_reads / 1e6"
+  },
+  "lod_pairs": {
+   "value": 35,
+   "source": "results/Iter-1/08_viral/lod_dilution.tsv",
+   "derivation": "unique_pairs at 1:100 (most dilute level detected)"
+  },
+  "poscontrol_pairs": {
+   "value": 3524,
+   "source": "results/Iter-1/08_viral/poscontrol_call.tsv",
+   "derivation": "unique_pairs"
+  },
+  "poscontrol_breadth_pct": {
+   "value": 86,
+   "source": "results/Iter-1/08_viral/poscontrol_call.tsv",
+   "derivation": "100*breadth_1x"
+  },
+  "zip_reads_M_min": {
+   "value": 143.7,
+   "source": "post/Iter-1/08b_zip_viral_screen/all_samples.summary.tsv",
+   "derivation": "min reads_screened / 1e6"
+  },
+  "zip_reads_M_max": {
+   "value": 160.7,
+   "source": "post/Iter-1/08b_zip_viral_screen/all_samples.summary.tsv",
+   "derivation": "max reads_screened / 1e6"
+  },
+  "zip_confirmed_viral_total": {
+   "value": 0,
+   "source": "post/Iter-1/08b_zip_viral_screen/all_samples.summary.tsv",
+   "derivation": "sum confirmed_reads over viral contigs (HOST_rCheMyd1 rows = reads whose best hit is the host, excluded)"
+  },
+  "zip_host_best_hit_min": {
+   "value": 10254,
+   "source": "post/Iter-1/08b_zip_viral_screen/all_samples.summary.tsv",
+   "derivation": "min candidate reads whose best hit is the host (HOST_rCheMyd1 row)"
+  },
+  "zip_host_best_hit_max": {
+   "value": 11714,
+   "source": "post/Iter-1/08b_zip_viral_screen/all_samples.summary.tsv",
+   "derivation": "max candidate reads whose best hit is the host (HOST_rCheMyd1 row)"
+  },
+  "lof_syn_ratio_min": {
+   "value": 0.017,
+   "source": "results/Iter-1/09_load/load_per_individual.tsv",
+   "derivation": "min ratio_del_syn, category lof"
+  },
+  "lof_syn_ratio_max": {
+   "value": 0.018,
+   "source": "results/Iter-1/09_load/load_per_individual.tsv",
+   "derivation": "max ratio_del_syn, category lof"
+  }
+ }
+}

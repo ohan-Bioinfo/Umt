@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sea Turtle Genomics Hub · UMT (prototype)</title>
+<style>
+:root{
+  --umt-purple:#49307C; --umt-purple-dark:#26006A; --umt-red:#C7181F; --umt-orange:#FAA61A; --umt-grey:#A7A9AC;
+  --ink:#1E1533; --muted:#6B6480; --line:#E4E0EC; --bg:#F6F5F8; --card:#FFFFFF;
+}
+*{box-sizing:border-box} body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--umt-purple)}
+header{background:var(--card);border-bottom:4px solid var(--umt-purple);position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:4px;background:linear-gradient(90deg,var(--umt-red) 0 70%,var(--umt-orange) 70% 85%,var(--umt-grey) 85%)}
+.bar{max-width:1200px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:20px}
+.bar img{height:58px}
+.bar h1{font-size:20px;margin:0;color:var(--umt-purple)} .bar p{margin:2px 0 0;color:var(--muted);font-size:13px}
+nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+nav a{padding:8px 12px;border-radius:6px;text-decoration:none;font-size:14px;color:var(--ink)}
+nav a.on{background:var(--umt-purple);color:#fff}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:var(--umt-orange);color:#3a2500;font-weight:600;letter-spacing:.3px}
+main{max-width:1200px;margin:0 auto;padding:28px 24px 48px}
+.hero{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:stretch}
+.hero .intro{background:linear-gradient(135deg,var(--umt-purple),var(--umt-purple-dark));color:#fff;border-radius:14px;padding:26px 28px}
+.hero .intro h2{margin:6px 0 10px;font-size:26px} .hero .intro p{margin:0 0 10px;opacity:.92;line-height:1.5}
+.btn{display:inline-block;border:0;border-radius:8px;padding:10px 16px;font-weight:600;cursor:pointer;text-decoration:none;font-size:14px}
+.btn.red{background:var(--umt-red);color:#fff} .btn.ghost{background:rgba(255,255,255,.14);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h3{margin:0 0 12px;font-size:15px;color:var(--umt-purple);text-transform:uppercase;letter-spacing:.6px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--umt-purple);border-radius:10px;padding:14px 16px}
+.kpi:nth-child(2){border-left-color:var(--umt-red)} .kpi:nth-child(3){border-left-color:var(--umt-orange)} .kpi:nth-child(4){border-left-color:var(--umt-grey)}
+.kpi b{display:block;font-size:24px} .kpi span{font-size:12.5px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1.5fr 1fr;gap:20px;margin-top:20px}
+table{width:100%;border-collapse:collapse;font-size:13.5px} th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--muted);font-weight:600} td.num{text-align:right;font-variant-numeric:tabular-nums}
+.grp{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.g-wild{background:var(--umt-purple)} .g-captive_healthy{background:var(--umt-orange)} .g-captive_unhealthy{background:var(--umt-red)}
+.frbar{height:8px;border-radius:4px;background:var(--line);position:relative;min-width:70px}
+.frbar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.species{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sp{border:1px dashed var(--umt-grey);border-radius:10px;padding:12px;font-size:13px;color:var(--muted)}
+.sp.active{border:1px solid var(--umt-purple);background:#F3EFF9;color:var(--ink)} .sp b{display:block;color:var(--ink)}
+.steps li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.steps{list-style:none;margin:0;padding:0}
+.st{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.st.done{background:#E8E2F3;color:var(--umt-purple)} .st.running{background:#FDEBD0;color:#8a5200} .st.other{background:#EEE;color:#555}
+.lit li{margin-bottom:10px;font-size:13.5px;line-height:1.4} .lit small{color:var(--muted)}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+form label{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+form input,form select,form textarea{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+form .full{grid-column:1/-1}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+footer{max-width:1200px;margin:0 auto;padding:0 24px 30px;font-size:12px;color:var(--muted)}
+@media (max-width:900px){.hero,.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.species{grid-template-columns:1fr}form{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <img src="brand/umt_logo.png" alt="Universiti Malaysia Terengganu">
+  <div><h1>Sea Turtle Genomics Hub</h1><p>Universiti Malaysia Terengganu · genomics data and bioinformatics requests <span class="tag">PROTOTYPE</span></p></div>
+  <nav><a class="on" href="#">Overview</a><a href="#samples">Genomes</a><a href="#species">Species</a><a href="#lit">Literature</a><a href="#request">Request analysis</a></nav>
+</div></header>
+
+<main>
+<section class="hero">
+  <div class="intro">
+    <span class="tag">Chelonia mydas · first species</span>
+    <h2>Whole genomes of Malaysian green turtles</h2>
+    <p id="introText"></p>
+    <a class="btn red" href="#request">Request a bioinformatics analysis</a>
+    <a class="btn ghost" href="#samples">Browse the genomes</a>
+  </div>
+  <div class="card"><h3>Project progress</h3><ul class="steps" id="steps"></ul></div>
+</section>
+
+<section class="kpis" id="kpis"></section>
+
+<section class="grid2">
+  <div class="card" id="samples"><h3>Genomes (sample IDs only)</h3>
+    <table><thead><tr><th>Sample</th><th>Group</th><th class="num">Depth (x)</th><th class="num">Het. (%)</th><th>F<sub>ROH</sub> (%)</th><th>mtDNA CR</th><th>ENA run</th></tr></thead><tbody id="sampleRows"></tbody></table>
+    <p class="note">Depth: autosomal mean, duplicates excluded. Het.: genome-wide heterozygosity. F<sub>ROH</sub>: share of the genome in runs of homozygosity. Values from the Iter-1 analysis on rack.</p>
+  </div>
+  <div class="card" id="species"><h3>Species in the hub</h3>
+    <div class="species" id="speciesCards"></div>
+    <p class="note">The hub is built to take more species from the department; each new species gets the same genome pages and request flow.</p>
+  </div>
+</section>
+
+<section class="grid2">
+  <div class="card" id="lit"><h3>Malaysian turtle genetics literature</h3><ul class="lit" id="litList"></ul></div>
+  <div class="card" id="request"><h3>Request a bioinformatics analysis</h3>
+    <form onsubmit="event.preventDefault();document.getElementById('formNote').textContent='Prototype: nothing was sent. In the live version the request goes to a review queue.'">
+      <label>Name<input required placeholder="Student name"></label>
+      <label>UMT email<input type="email" required placeholder="name@umt.edu.my"></label>
+      <label>Supervisor<input placeholder="Supervisor name"></label>
+      <label>Species<select><option>Green turtle (Chelonia mydas)</option><option>Other species</option></select></label>
+      <label>Data type<select><option>Whole-genome (WGS)</option><option>Amplicon / 16S</option><option>Sanger traces</option><option>RAD / MIG-seq</option><option>Other</option></select></label>
+      <label>Analysis wanted<select><option>Variant calling &amp; diversity</option><option>Population structure</option><option>Species / haplotype ID</option><option>Microbiome</option><option>Not sure, advise me</option></select></label>
+      <label class="full">Project summary<textarea rows="3" placeholder="Aim, number of samples, where the data is"></textarea></label>
+      <div class="full"><button class="btn red" type="submit">Submit request</button><div class="note" id="formNote">Requests are reviewed before any work starts.</div></div>
+    </form>
+  </div>
+</section>
+</main>
+<footer id="foot"></footer>
+
+<script>
+const D = {"generated": "2027-01-01T18:24:43", "source_host": "rack (mr)", "source_project": "/home/emz/Storage/Data/Animal/Turtle/Chelonia-mydas_UMT", "species": [{"name": "Green turtle", "latin": "Chelonia mydas", "status": "active", "genomes": 6, "bioproject": "PRJEB123522"}], "headline": {"genomes": 6, "instrument": "Illumina NovaSeq X Plus", "read_text": "150 bp paired-end reads", "depth_dedup": [34.5, 49.2], "het_pct": [0.314, 0.323], "froh_wild": [3.9, 4.4], "froh_captive": [5.3, 6.4], "unrelated_pairs": [15, 15], "psmc_peak_kya": [95.0, 98.0], "viral_reads": 0, "snps_M": [7.25, 7.27], "wild_site": "Chagar Hutang Turtle Sanctuary, Pulau Redang, Terengganu (wild nesting)", "captive_site": "Turtle Conservation and Information Centre (TCIC), Rantau Abang, Terengganu (captive)", "collected_by": "Sea Turtle Research Unit (SEATRU), Universiti Malaysia Terengganu"}, "samples": [{"sample": "CH1_W", "group": "wild", "group_label": "Wild (Chagar Hutang, Redang)", "ena_run": "ERR17696294", "weight_kg": 101.3, "ccl_cm": 91.0, "depth_x": 34.53, "map_verdict": "PASS", "het_pct": 0.323, "froh_pct": 3.9, "cr_haplotype": "CmP87.1"}, {"sample": "CH2_W", "group": "wild", "group_label": "Wild (Chagar Hutang, Redang)", "ena_run": "ERR17696295", "weight_kg": 99.7, "ccl_cm": 90.0, "depth_x": 48.33, "map_verdict": "PASS", "het_pct": 0.318, "froh_pct": 4.4, "cr_haplotype": "CmP82.1"}, {"sample": "S1_H", "group": "captive_healthy", "group_label": "Captive, healthy (TCIC)", "ena_run": "ERR17696296", "weight_kg": 43.0, "ccl_cm": 67.0, "depth_x": 47.37, "map_verdict": "PASS", "het_pct": 0.316, "froh_pct": 5.7, "cr_haplotype": "CmP49.1"}, {"sample": "S2_H", "group": "captive_healthy", "group_label": "Captive, healthy (TCIC)", "ena_run": "ERR17696297", "weight_kg": 98.3, "ccl_cm": 88.0, "depth_x": 49.23, "map_verdict": "PASS", "het_pct": 0.315, "froh_pct": 5.3, "cr_haplotype": "CmP49.5"}, {"sample": "S3_U", "group": "captive_unhealthy", "group_label": "Captive, unhealthy (TCIC)", "ena_run": "ERR17696298", "weight_kg": 30.5, "ccl_cm": 60.3, "depth_x": 46.95, "map_verdict": "PASS", "het_pct": 0.314, "froh_pct": 6.0, "cr_haplotype": "CmP49.1"}, {"sample": "S4_U", "group": "captive_unhealthy", "group_label": "Captive, unhealthy (TCIC)", "ena_run": "ERR17696299", "weight_kg": 33.2, "ccl_cm": 61.5, "depth_x": 40.49, "map_verdict": "PASS", "het_pct": 0.314, "froh_pct": 6.4, "cr_haplotype": "CmP49.1"}], "literature": [{"tier": "A3: ChHV5 DNA (virus genome segments) in Malaysian turtles", "year": "2026", "authors": "Robben DM, Palaniappan P, Hussein MAS, Loganathan AL, Kumar VS.", "title": "Temporal changes in chelonid alphaherpesvirus 5 (Scutavirus chelonidalpha5) infection among marine turtles at Mabul Island, Sabah, Malaysian Borneo.", "journal": "Veterinary research communications", "doi": "10.1007/s11259-026-11645-y"}, {"tier": "A2: genome segments: mtDNA, microsatellites, markers (Malaysia)", "year": "2023", "authors": "Joseph J, Nishizawa H, Jalimin SN, Othman R, Jaaman SA, Bali J, Xuelei Z.", "title": "Health status and genetic compositions of green turtles (Chelonia mydas) foraging in Brunei Bay.", "journal": "PloS one", "doi": "10.1371/journal.pone.0293979"}, {"tier": "A2: genome segments: mtDNA, microsatellites, markers (Malaysia)", "year": "2019", "authors": "Joseph J, Nishizawa H, Alin J, Othman R, Jolis G, Isnain I, Nais J", "title": "Mass sea turtle slaughter at Pulau Tiga, Malaysia: Genetic studies indicate poaching locations and its potential effects", "journal": "Global Ecology and Conservation", "doi": "10.1016/j.gecco.2019.e00586"}, {"tier": "A2: genome segments: mtDNA, microsatellites, markers (Malaysia)", "year": "2016", "authors": "Jensen M, Pilcher N, FitzSimmons N", "title": "Genetic markers provide insight on origins of immature green turtles Chelonia mydas with biased sex ratios at foraging grounds in Sabah, Malaysia", "journal": "Endangered Species Research", "doi": "10.3354/esr00763"}, {"tier": "A2: genome segments: mtDNA, microsatellites, markers (Malaysia)", "year": "2016", "authors": "Joseph J, Nishizawa H, Arshaad W, Kadir S, Jaaman S, Bali J, Jamaludin N, Katoh M", "title": "Genetic stock compositions and natal origin of green turtle ( Chelonia mydas ) foraging at Brunei Bay", "journal": "Global Ecology and Conservation", "doi": "10.1016/j.gecco.2016.01.003"}, {"tier": "A2: genome segments: mtDNA, microsatellites, markers (Malaysia)", "year": "2011", "authors": "Joseph J, Shaw PW.", "title": "Multiple paternity in egg clutches of hawksbill turtles (Eretmochelys imbricata)", "journal": "Conserv Genet", "doi": "10.1007/s10592-010-0168-7"}, {"tier": "A2: genome segments: mtDNA, microsatellites, markers (Malaysia)", "year": "1970", "authors": "Yahya N, Hassan R, Sallehin Awang Husaini A", "title": "Molecular Phylogeny of Sarawak Green Sea Turtle (Chelonia mydas) inferred by the D-loop region and 16S rRNA gene.", "journal": "Borneo Journal of Resource Science and Technology", "doi": "10.33736/bjrst.269.2012"}], "pipeline_status": [{"step": "Iter-1 whole-genome analysis (6 genomes)", "state": "done"}, {"step": "A. Identity check vs public genomes", "state": "done"}, {"step": "B. Mitogenome tree (89 sequences)", "state": "done"}, {"step": "C. Control-region origin (Redang vs Sarawak)", "state": "done"}, {"step": "D. Nuclear comparison with 8 public genomes", "state": "running"}, {"step": "E. MIG-seq / mito-capture population structure", "state": "data downloaded"}]};
+const h = D.headline, r = a => a[0] === a[1] ? `${a[0]}` : `${a[0]}–${a[1]}`;
+document.getElementById('introText').textContent =
+  `${h.genomes} adult female green turtles sequenced on the ${h.instrument} (${h.read_text}): wild nesters from ${h.wild_site.split(',').slice(0,2).join(',')} and captive animals from the ${h.captive_site.split(',')[0]}. Samples collected by the ${h.collected_by}.`;
+const k = [
+  [h.genomes + ' genomes', `${r(h.depth_dedup)}x depth each`],
+  [r(h.het_pct) + ' %', 'genome-wide heterozygosity'],
+  [`${r(h.froh_wild)} vs ${r(h.froh_captive)} %`, 'inbreeding F<sub>ROH</sub>: wild vs captive'],
+  [`${h.unrelated_pairs[0]}/${h.unrelated_pairs[1]}`, 'sample pairs unrelated'],
+];
+document.getElementById('kpis').innerHTML = k.map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+const st = s => s === 'done' ? 'done' : s === 'running' ? 'running' : 'other';
+document.getElementById('steps').innerHTML = D.pipeline_status.map(p => `<li>${p.step}<span class="st ${st(p.state)}">${p.state}</span></li>`).join('');
+const fmax = Math.max(...D.samples.map(s => s.froh_pct));
+const col = {wild: 'var(--umt-purple)', captive_healthy: 'var(--umt-orange)', captive_unhealthy: 'var(--umt-red)'};
+document.getElementById('sampleRows').innerHTML = D.samples.map(s => `<tr>
+  <td><b>${s.sample}</b></td><td><span class="grp g-${s.group}"></span>${s.group_label}</td>
+  <td class="num">${s.depth_x.toFixed(1)}</td><td class="num">${s.het_pct.toFixed(3)}</td>
+  <td><div style="display:flex;align-items:center;gap:8px"><div class="frbar" style="flex:1"><i style="width:${100*s.froh_pct/fmax}%;background:${col[s.group]}"></i></div>${s.froh_pct.toFixed(1)}</div></td>
+  <td>${s.cr_haplotype}</td><td><a href="https://www.ebi.ac.uk/ena/browser/view/${s.ena_run}" target="_blank">${s.ena_run}</a></td></tr>`).join('');
+document.getElementById('speciesCards').innerHTML = D.species.map(s => `<div class="sp active"><b>${s.name}</b><i>${s.latin}</i><br>${s.genomes} genomes · ${s.bioproject}</div>`).join('')
+  + '<div class="sp"><b>Next species</b>to be added by the department</div><div class="sp"><b>Your species</b>request an analysis below</div>';
+document.getElementById('litList').innerHTML = D.literature.map(l => `<li>${l.title}<br><small>${l.authors.split(',').slice(0,3).join(',')}${l.authors.split(',').length>3?' et al.':''} · ${l.journal||''} ${(+l.year >= 1980) ? l.year : 'n.d.'}${l.doi?` · <a href="https://doi.org/${l.doi}" target="_blank">doi</a>`:''}</small></li>`).join('');
+document.getElementById('foot').innerHTML = `Prototype built from the rack analysis snapshot of ${D.generated.replace('T',' ')}. Research data only; not for clinical or veterinary diagnosis. Raw reads: ENA ${h.genomes ? D.species[0].bioproject : ''}.`;
+</script>
+</body>
+</html>
