@@ -1,1 +1,31 @@
-<!doctype html><title>UMT</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sea Turtle Genomics Hub · SEATRU · UMT</title>
+<link rel="icon" href="/static/umt_logo.png">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header><div class="bar">
+  <img src="/static/umt_logo.png" alt="Universiti Malaysia Terengganu">
+  <div class="brand"><b>Sea Turtle Genomics Hub</b><span>SEATRU · Universiti Malaysia Terengganu</span></div>
+  <nav id="nav" aria-label="Main">
+    <a href="#/" data-r="">Overview</a><a href="#/analysis" data-r="analysis">Analysis</a><a href="#/data" data-r="data">Data</a>
+    <a href="#/proposals" data-r="proposals">Proposals</a><a href="#/track" data-r="track">Track</a><a href="#/team" data-r="team">Team</a><a href="#/review" data-r="review">Reviewer</a>
+    <button class="iconbtn" id="askBtn" title="Ask the Hub">✦ Ask <kbd>Ctrl K</kbd></button>
+    <button class="iconbtn" id="themeBtn" aria-label="Toggle dark mode">◐</button>
+  </nav>
+</div></header>
+<main id="view" aria-live="polite"></main>
+<footer id="foot"></footer>
+<button id="fab">✦ Ask the Hub</button>
+<section id="drawer" class="card" aria-label="Ask the Hub">
+  <div class="head"><b>✦ Ask the Hub</b><span class="note" style="color:#fff;opacity:.8">answers only from hub data</span><button class="iconbtn" id="closeDrawer" aria-label="Close">✕</button></div>
+  <div class="msgs" id="msgs"><div class="msg a">Ask me about the genomes, diversity, inbreeding, ENA accessions, analyses or project progress. I cite my sources and say so when something is not in the hub data.</div></div>
+  <form id="drawerForm"><input id="drawerQ" maxlength="300" placeholder="e.g. How inbred are captive turtles?" autocomplete="off"><button class="btn sm">Ask</button></form>
+</section>
+<script src="/static/app.js"></script>
+</body>
+</html>
