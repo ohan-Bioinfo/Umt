@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 from . import ai, db
+from . import news as newsmod
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = Path(__file__).parent / "static"
@@ -109,6 +110,57 @@ class ProposalCheckIn(BaseModel):
     timeline: str = Field(default="", max_length=1000)
 
 
+class SubmissionIn(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    email: str = Field(max_length=120)
+    sample_id: str = Field(min_length=2, max_length=40)
+    species: str = Field(default="Chelonia mydas", max_length=80)
+    site: str = Field(min_length=2, max_length=120)
+    collected: str = Field(max_length=10)
+    data_type: str = Field(max_length=40)
+    accession: str = Field(default="", max_length=30)
+    storage: str = Field(default="", max_length=200)
+    lat: Optional[float] = None
+    lon: Optional[float] = None
+    notes: str = Field(default="", max_length=500)
+    _e = field_validator("email")(lambda cls, v: _email(v))
+
+    @field_validator("sample_id")
+    @classmethod
+    def _sid(cls, v):
+        if not re.match(r"^[A-Za-z0-9_.-]{2,40}$", v):
+            raise ValueError("Sample ID: letters, digits, _ . - only. Use a code, never a personal name.")
+        return v
+
+    @field_validator("collected")
+    @classmethod
+    def _col(cls, v):
+        if not re.match(r"^\d{4}-\d{2}(-\d{2})?$", v):
+            raise ValueError("Collection date as YYYY-MM or YYYY-MM-DD")
+        return v
+
+    @field_validator("data_type")
+    @classmethod
+    def _dt(cls, v):
+        if v not in ai.DATA_TYPES:
+            raise ValueError("Unknown data type")
+        return v
+
+    @field_validator("accession")
+    @classmethod
+    def _acc(cls, v):
+        if v and not re.match(r"^[A-Za-z0-9_.-]{4,30}$", v):
+            raise ValueError("Accession looks wrong (for example ERR1234567 or PRJEB12345)")
+        return v
+
+    @field_validator("notes", "storage")
+    @classmethod
+    def _nopii(cls, v):
+        if ai.PERSONAL.search(v):
+            raise ValueError("Remove personal or human-subject details")
+        return v
+
+
 class TrackIn(BaseModel):
     ref: str = Field(min_length=4, max_length=20)
     email: str = Field(max_length=120)
@@ -132,7 +184,11 @@ def _csv(rows, cols):
     return Response(buf.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=export.csv"})
 
 
-def create_app(data_dir: Optional[Path] = None, llm="auto", rate=20):
+SUB_FLOW = {"submitted": {"approved", "rejected"}, "approved": set(), "rejected": set()}
+MY_BOX = (0.8, 7.6, 99.0, 119.6)  # lat0, lat1, lon0, lon1: Malaysia and margin
+
+
+def create_app(data_dir: Optional[Path] = None, llm="auto", rate=20, news_fetch=None):
     data_dir = Path(data_dir or os.environ.get("UMT_DATA", ROOT / "data"))
     data_dir.mkdir(parents=True, exist_ok=True)
     conn = db.connect(data_dir / "umt.db")
@@ -302,6 +358,7 @@ def create_app(data_dir: Optional[Path] = None, llm="auto", rate=20):
     @app.get("/api/admin/queue", dependencies=[Depends(admin)])
     def queue():
         return dict(requests=rows("SELECT * FROM requests ORDER BY created DESC"), proposals=rows("SELECT * FROM proposals WHERE status!='draft' ORDER BY created DESC"),
+                    submissions=rows("SELECT * FROM submissions ORDER BY created DESC"),
                     events=rows("SELECT ts,kind,ref,actor FROM events ORDER BY id DESC LIMIT 30"))
 
     def _move(table, flow, ref, body):
@@ -324,6 +381,73 @@ def create_app(data_dir: Optional[Path] = None, llm="auto", rate=20):
     @app.post("/api/admin/proposals/{ref}/status", dependencies=[Depends(admin)])
     def pro_status(ref: str, body: StatusIn):
         return _move("proposals", PRO_FLOW, ref, body)
+
+    # ---- v2: news, map, grants, ongoing, submissions, config ----
+    wa = os.environ.get("UMT_WHATSAPP", "").strip().lstrip("+")
+    wa = wa if re.match(r"^\d{8,15}$", wa) else ""
+
+    @app.get("/api/config")
+    def config():
+        return dict(whatsapp=wa, llm=bool(llm))
+
+    @app.get("/api/news")
+    def news(scope: str = "global", _=Depends(limited)):
+        if scope not in ("global", "malaysia"):
+            raise HTTPException(422, "scope must be global or malaysia")
+        return dict(scope=scope, **newsmod.build(conn, scope, news_fetch))
+
+    @app.get("/api/map")
+    def sitemap():
+        sites = rows("SELECT * FROM sites ORDER BY id")
+        for st in sites:
+            st["samples"] = conn.execute("SELECT COUNT(*) FROM samples WHERE grp LIKE ?", ("wild" if "Chagar" in st["name"] else "captive%",)).fetchone()[0] if st["kind"] == "umt" else None
+        subs = rows("SELECT sample_id,species,site,collected,data_type,accession,lat,lon FROM submissions WHERE status='approved' AND lat IS NOT NULL")
+        return dict(sites=sites, submissions=subs, note="Positions are rounded to 0.1 degree (about 10 km) to protect nesting sites.")
+
+    @app.get("/api/grants")
+    def grants(scope: str = ""):
+        g = rows("SELECT name,funder,scope,focus,summary,url,verified_on FROM grants ORDER BY scope DESC, name")
+        return dict(items=[x for x in g if not scope or x["scope"] == scope], note="Directory only. Deadlines, amounts and eligibility change: always confirm on the funder page.")
+
+    @app.get("/api/ongoing")
+    def ongoing():
+        return dict(pipeline=rows("SELECT step,state FROM pipeline ORDER BY id"),
+                    requests=rows("SELECT COALESCE(a.name,'Analysis to be decided') AS analysis, r.status, COUNT(*) AS n FROM requests r LEFT JOIN analyses a ON a.key=r.analysis WHERE r.status IN ('approved','running') GROUP BY r.analysis, r.status"),
+                    proposals_accepted=conn.execute("SELECT COUNT(*) FROM proposals WHERE status='accepted'").fetchone()[0],
+                    submissions_approved=conn.execute("SELECT COUNT(*) FROM submissions WHERE status='approved'").fetchone()[0])
+
+    @app.get("/api/submissions/approved")
+    def subs_approved():
+        return dict(items=rows("SELECT sample_id,species,site,collected,data_type,accession,storage FROM submissions WHERE status='approved' ORDER BY created DESC"))
+
+    @app.post("/api/submissions", status_code=201)
+    def sub_create(body: SubmissionIn, _=Depends(limited)):
+        if (body.lat is None) != (body.lon is None):
+            raise HTTPException(422, "Give both latitude and longitude, or neither")
+        lat = lon = None
+        if body.lat is not None:
+            if not (MY_BOX[0] <= body.lat <= MY_BOX[1] and MY_BOX[2] <= body.lon <= MY_BOX[3]):
+                raise HTTPException(422, "Coordinates must be in Malaysian waters or land")
+            lat, lon = round(body.lat, 1), round(body.lon, 1)  # coarse on purpose
+        if conn.execute("SELECT 1 FROM submissions WHERE sample_id=? AND status!='rejected'", (body.sample_id,)).fetchone() or conn.execute("SELECT 1 FROM samples WHERE sample=?", (body.sample_id,)).fetchone():
+            raise HTTPException(409, "That sample ID is already in the hub")
+        ref = "SUB-" + secrets.token_hex(3).upper()
+        conn.execute("INSERT INTO submissions VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (ref, _now(), body.name, body.email, body.sample_id, body.species, body.site, body.collected, body.data_type,
+                                                                                   body.accession, body.storage, lat, lon, body.notes, "submitted", ""))
+        log("submission_submitted", ref, "student")
+        conn.commit()
+        return dict(ref=ref, status="submitted", message="Metadata received. It appears in the hub only after a reviewer approves it.", lat=lat, lon=lon)
+
+    @app.post("/api/submissions/track")
+    def sub_track(body: TrackIn, _=Depends(limited)):
+        r = conn.execute("SELECT * FROM submissions WHERE ref=? AND email=?", (body.ref.upper(), body.email.lower())).fetchone()
+        if not r:
+            raise HTTPException(404, "No submission with that reference and email")
+        return dict(ref=r["ref"], created=r["created"], status=r["status"], title=f"Sample {r['sample_id']}", note=r["reviewer_note"])
+
+    @app.post("/api/admin/submissions/{ref}/status", dependencies=[Depends(admin)])
+    def sub_status(ref: str, body: StatusIn):
+        return _move("submissions", SUB_FLOW, ref, body)
 
     @app.get("/")
     def index():

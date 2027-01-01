@@ -116,6 +116,15 @@ def corpus(conn):
         docs.append(dict(kind="pipeline", title=p["step"], text=f"status: {p['state']}", source="project progress", derivation="", body=f"project progress step {p['step']} {p['state']}"))
     for d in conn.execute("SELECT * FROM datasets"):
         docs.append(dict(kind="dataset", title=f"{d['kind']} {d['accession']}", text=f"{d['title']}. {d['note']}. {d['url']}", source="ENA (public)", derivation="", body=f"dataset accession {d['kind']} {d['accession']} {d['title']} {d['note']}"))
+    for g in conn.execute("SELECT * FROM grants"):
+        docs.append(dict(kind="grant", title=f"{g['name']} ({g['funder']})", text=f"{g['summary']} Scope: {g['scope']}. See the funder page for deadlines and eligibility: {g['url']}", source=f"funder page, checked {g['verified_on']}",
+                         derivation="", body=f"grant funding funder {g['name']} {g['funder']} {g['scope']} {g['focus']} {g['summary']}"))
+    for st in conn.execute("SELECT * FROM sites"):
+        docs.append(dict(kind="site", title=st["name"], text=f"{st['note']} (about {st['lat']} N, {st['lon']} E, rounded to 0.1 degree)", source=st["source"], derivation="",
+                         body=f"map site location where sampling locality {st['name']} {st['note']}"))
+    for sb in conn.execute("SELECT * FROM submissions WHERE status='approved'"):
+        docs.append(dict(kind="submission", title=f"Submitted sample {sb['sample_id']}", text=f"{sb['species']}, {sb['site']}, collected {sb['collected']}, {sb['data_type']}, accession {sb['accession'] or 'none yet'}", source="approved data submission",
+                         derivation="", body=f"submitted data sample {sb['sample_id']} {sb['species']} {sb['site']} {sb['data_type']} {sb['accession']}"))
     return docs
 
 
@@ -225,6 +234,18 @@ def triage(conn, req):
 SECTIONS = [("title", "Title", 4), ("aims", "Aims", 30), ("methods", "Methods", 30), ("data_needed", "Data needed", 10), ("timeline", "Timeline", 5)]
 
 
+def suggest_grants(conn, text, k=3):
+    qt = set(_expand(_tok(text)))
+    res = []
+    for g in conn.execute("SELECT * FROM grants"):
+        kw = set(_tok(f"{g['focus']} {g['summary']} {g['scope']}"))
+        ov = len(qt & kw)
+        if ov:
+            res.append((ov, g))
+    res.sort(key=lambda x: (-x[0], x[1]["name"]))
+    return [dict(name=g["name"], funder=g["funder"], url=g["url"], scope=g["scope"]) for _, g in res[:k]]
+
+
 def check_proposal(conn, p):
     gaps, parts = [], []
     for key, label, need in SECTIONS:
@@ -246,7 +267,7 @@ def check_proposal(conn, p):
     flags = [f for f in (["Mentions personal or human-subject data; remove it."] if PERSONAL.search(full) else [])]
     level = "ready to submit" if score >= 85 and not flags else "needs work" if score < 60 else "almost there"
     return dict(score=score, level=level, gaps=gaps, flags=flags,
-                suggested_analyses=[dict(key=a["key"], name=a["name"]) for _, _, a in ranked],
+                suggested_analyses=[dict(key=a["key"], name=a["name"]) for _, _, a in ranked], grants=suggest_grants(conn, full),
                 related=[dict(kind=h["kind"], title=h["title"], source=h["source"]) for h in related])
 
 
