@@ -108,13 +108,12 @@ V[""] = async () => {
       <p class="sub">${h.genomes} adult female green turtles sequenced on the ${h.instrument}, ${h.read_text}. Analysis support, data and research updates for students.</p>
       <div class="cta"><a class="btn grad" href="#/analysis">Request an analysis <span class="arr" aria-hidden="true">↗</span></a><a class="btn alt" href="#/data">Explore the data</a></div>
     </div>
-    <figure class="stage" id="stage" style="margin:0" aria-label="Animated genome figure. Decorative. Use the stage buttons or hover the orb to read the project numbers.">
+    <figure class="stage" id="stage" style="margin:0" aria-label="Animated sea turtle made of sequence strands. Decorative. Use the stage buttons, or hover along the turtle from head to tail, to read the project numbers.">
       <canvas class="bg" aria-hidden="true"></canvas><canvas class="fx" aria-hidden="true"></canvas>
-      <svg class="orb-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="r0" cx="50" cy="50" r="48"/><circle class="r1" cx="50" cy="50" r="48"/><circle class="r2" cx="50" cy="50" r="44"/><circle class="r3" cx="50" cy="50" r="38"/></svg><i class="orb-core" aria-hidden="true"></i>
       <div class="stage-card" aria-live="polite"></div>
       <div class="stage-steps" role="group" aria-label="Analysis stages"><div class="stage-progress"></div>${stageDefs(h).map((sd, i) => html`<button type="button" aria-pressed="false"><i></i><span>${sd.key}</span></button>`)}</div>
-      <span class="stage-hint label">Hover the orb or the field</span>
-      <figcaption class="stage-cap">Illustrative figure. Letters and streams are decorative. Numbers in the card come from the project snapshot of ${o.generated.slice(0, 10)}.</figcaption></figure>
+      <span class="stage-hint label">Hover the turtle, head to tail</span>
+      <figcaption class="stage-cap">Illustrative figure. The turtle, letters and strands are decorative. Numbers in the card come from the project snapshot of ${o.generated.slice(0, 10)}.</figcaption></figure>
   </section>
   <section class="band askband"><div><span class="eyebrow">Ask the Hub</span><h2 style="font-size:2rem;line-height:1.1;margin:14px 0 8px">Answers from your data, with sources.</h2><p class="note" style="margin:0">Unknown questions get "not in the hub data", never a guess.</p></div>
     <div><form class="askbox" id="heroAsk"><input id="heroQ" maxlength="300" placeholder="Ask about genomes, analyses, grants, the map…" aria-label="Ask the Hub" autocomplete="off"><button class="btn">Ask</button></form>
