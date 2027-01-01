@@ -62,7 +62,6 @@ SITES = [
     ("Chagar Hutang, Pulau Redang", "umt", 5.8, 103.0, "Wild nesting site where the wild-group genomes were collected.", "facts: wild_site"),
     ("TCIC, Rantau Abang", "umt", 4.9, 103.4, "Captive site where the captive-group genomes were collected.", "facts: captive_site"),
     ("Mabul Island, Sabah", "literature", 4.2, 118.6, "Locality of a listed paper on chelonid alphaherpesvirus 5 in Malaysian marine turtles.", "literature: doi 10.1007/s11259-026-11645-y"),
-    ("Singapore (public records)", "public", 1.3, 103.8, "Country-level marker for public records of turtles sampled in Singapore (a BioProject on turtle herpesvirus detection and three mitogenome records).", "ENA PRJNA1491560; GenBank PZ323048-PZ323050"),
     ("Sarawak (region)", "analysis", 2.5, 113.0, "Region used as the comparison origin in analysis C (control region, Redang vs Sarawak). State centre, not a site.", "project progress: step C"),
 ]
 # Verified against each funder's own page on 2027-01-01. Deadlines and amounts are deliberately NOT stated: always check the funder page.
@@ -95,8 +94,11 @@ def init(conn):
 def seed_public(conn, path):
     """Public SRA/BioProject/GenBank metadata (accessions only). Idempotent."""
     d = json.loads(Path(path).read_text())
+    # Malaysia-only scope: replace, not merge, so rows from earlier builds (e.g. other countries) disappear from existing databases.
+    conn.execute("DELETE FROM public_studies")
+    conn.execute("DELETE FROM public_records")
     for s in d["studies"]:
-        conn.execute("INSERT OR REPLACE INTO public_studies VALUES(?,?,?,?,?,?,?,?,?,?,?)", (s["accession"], int(s["own"]), s["strategy"], s["runs"], s["samples"], s["gb"], s["countries"], s["title"], s["url"], int(s["malaysia"]), int(s["singapore"])))
+        conn.execute("INSERT OR REPLACE INTO public_studies VALUES(?,?,?,?,?,?,?,?,?,?,?)", (s["accession"], int(s["own"]), s["strategy"], s["runs"], s["samples"], s["gb"], s["countries"], s["title"], s["url"], int(s["malaysia"]), 0))
     for r in d["records"]:
         conn.execute("INSERT OR REPLACE INTO public_records VALUES(?,?,?,?,?,?,?)", (r["accession"], r["place"], r["kind"], r["title"], r["detail"], r["url"], r["verified"]))
     conn.commit()
@@ -129,6 +131,7 @@ def seed(conn, snapshot_path):
     for s in d["samples"]:
         conn.execute("INSERT OR REPLACE INTO datasets(id,kind,accession,title,url,note) VALUES((SELECT id FROM datasets WHERE accession=?),?,?,?,?,?)",
                      (s["ena_run"], "ENA run", s["ena_run"], f"Reads for {s['sample']}", f"https://www.ebi.ac.uk/ena/browser/view/{s['ena_run']}", s["group_label"]))
+    conn.execute("DELETE FROM sites WHERE kind='public' OR name LIKE 'Singapore%'")   # hub map is Malaysia-only
     for n, k, la, lo, note, src in SITES:
         conn.execute("INSERT OR REPLACE INTO sites(id,name,kind,lat,lon,note,source) VALUES((SELECT id FROM sites WHERE name=?),?,?,?,?,?,?)", (n, n, k, la, lo, note, src))
     for n, f, sc, fo, su, u in GRANTS:
