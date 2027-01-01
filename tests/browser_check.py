@@ -13,7 +13,7 @@ with sync_playwright() as p:
     pg.on("console", lambda m: errs.append(("console", m.text)) if m.type == "error" else None)
     pg.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
     pg.on("response", lambda r: errs.append(("http", r.status, r.url)) if r.status >= 400 and "/api/admin/queue" not in r.url else None)
-    pg.goto(BASE); pg.wait_for_selector(".hero")
+    pg.goto(BASE); pg.wait_for_selector(".hero2")
     pg.screenshot(path=str(OUT / "1-overview.png"))
     # AI ask from hero
     pg.fill("#heroQ", "How inbred are wild versus captive turtles?"); pg.press("#heroQ", "Enter")
@@ -60,7 +60,7 @@ with sync_playwright() as p:
     print("TRACK after review:", pg.inner_text("#tres .st"))
     # team + dark + mobile
     pg.goto(BASE + "/#/team"); pg.wait_for_selector(".card h3")
-    pg.click("#themeBtn"); pg.goto(BASE + "/#/"); pg.wait_for_selector(".hero"); pg.screenshot(path=str(OUT / "7-dark.png"))
+    pg.click("#themeBtn"); pg.goto(BASE + "/#/"); pg.wait_for_selector(".hero2"); pg.screenshot(path=str(OUT / "7-dark.png"))
     pg.set_viewport_size({"width": 390, "height": 800}); pg.wait_for_timeout(200); pg.screenshot(path=str(OUT / "8-mobile.png"))
     # XSS probe: name with html must render as text
     b.close()

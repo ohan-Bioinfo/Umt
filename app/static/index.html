@@ -3,30 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sea Turtle Genomics Hub · SEATRU · UMT</title>
+<title>SEATRU Genomics Hub · Universiti Malaysia Terengganu</title>
+<meta name="description" content="Analysis support, data and research updates for sea turtle and conservation genomics at SEATRU, Universiti Malaysia Terengganu.">
 <link rel="icon" href="/static/umt_logo.png">
+<link rel="preload" href="/static/fonts/jost-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header><div class="bar">
-  <img src="/static/umt_logo.png" alt="Universiti Malaysia Terengganu">
-  <div class="brand"><b>Sea Turtle Genomics Hub <span class="chip">PROTOTYPE</span></b><span>SEATRU · Universiti Malaysia Terengganu</span></div>
-  <span class="spacer"></span>
-  <button class="iconbtn" id="askBtn" title="Ask the Hub">✦ Ask <kbd>Ctrl K</kbd></button>
-  <button class="iconbtn" id="themeBtn" aria-label="Toggle dark mode">◐</button>
-</div>
-<nav id="nav" aria-label="Main"><div class="navin">
-  <a href="#/" data-r="">Overview</a><a href="#/analysis" data-r="analysis">Analysis</a><a href="#/data" data-r="data">Data</a><a href="#/submit" data-r="submit">Submit data</a>
-  <a href="#/proposals" data-r="proposals">Proposals</a><a href="#/news" data-r="news">News</a><a href="#/map" data-r="map">Map</a><a href="#/grants" data-r="grants">Grants</a><a href="#/ongoing" data-r="ongoing">Ongoing</a>
-  <span class="sep"></span><a href="#/track" data-r="track">Track</a><a href="#/team" data-r="team">Team</a><a href="#/review" data-r="review">Reviewer</a>
-</div></nav></header>
+<a class="skip" href="#view">Skip to content</a>
+<header class="top"><div class="wrap"><div class="pill-nav">
+  <a class="logo" href="#/" aria-label="SEATRU Genomics Hub, overview"><img src="/static/umt_logo.png" alt="Universiti Malaysia Terengganu"><div><b>SEATRU Genomics Hub <i class="chip">Prototype</i></b><span>Universiti Malaysia Terengganu</span></div></a>
+  <nav id="nav" class="links" aria-label="Main">
+    <a href="#/analysis" data-r="analysis">Analysis</a>
+    <a href="#/data" data-r="data">Data</a>
+    <a href="#/proposals" data-r="proposals">Proposals</a>
+    <details><summary>Research</summary><div class="menu">
+      <a href="#/news" data-r="news">News<small>Papers and headlines, global and Malaysia</small></a>
+      <a href="#/map" data-r="map">Map<small>Sampling sites in Malaysia</small></a>
+      <a href="#/grants" data-r="grants">Grants<small>Funders and links</small></a>
+      <a href="#/ongoing" data-r="ongoing">Ongoing research<small>Project status</small></a>
+    </div></details>
+    <a href="#/track" data-r="track">Track</a>
+  </nav>
+  <button class="iconbtn" id="askBtn" title="Ask the Hub">Ask the Hub <kbd>Ctrl K</kbd></button>
+  <button class="iconbtn" id="themeBtn" aria-label="Switch between light and dark">Theme</button>
+  <a class="btn sm" href="#/submit">Submit data <span class="arr" aria-hidden="true">↗</span></a>
+  <button class="iconbtn burger" id="burger" aria-label="Menu" aria-expanded="false">Menu</button>
+</div></div></header>
 <main id="view" aria-live="polite"></main>
-<footer id="foot"></footer>
-<button id="fab">✦ Ask the Hub</button>
+<footer class="foot"><div class="rule"></div><div class="wrap">
+  <div><h4>SEATRU Genomics Hub</h4><p>Analysis support, data and research updates for students and researchers at the Sea Turtle Research Unit, Universiti Malaysia Terengganu.</p><div id="footWa"></div></div>
+  <div><h4>Explore</h4><a href="#/analysis">Request an analysis</a><a href="#/data">Retrieve data</a><a href="#/submit">Submit data</a><a href="#/proposals">Submit a proposal</a><a href="#/news">Research news</a><a href="#/map">Malaysia map</a><a href="#/grants">Grants</a></div>
+  <div><h4>Hub</h4><a href="#/ongoing">Ongoing research</a><a href="#/track">Track a request</a><a href="#/team">Team and routing</a><a href="#/review">Reviewer sign-in</a></div>
+  <div class="legal" id="foot">Prototype. Research data only; not for clinical or veterinary diagnosis.</div>
+</div></footer>
+<button class="btn" id="fab">Ask the Hub</button>
 <section id="drawer" class="card" aria-label="Ask the Hub">
-  <div class="head"><b>✦ Ask the Hub</b><span class="note" style="color:#fff;opacity:.8">answers only from hub data</span><button class="iconbtn" id="closeDrawer" aria-label="Close">✕</button></div>
+  <div class="head"><b>Ask the Hub</b><span class="note">answers only from hub data</span><button class="iconbtn" id="closeDrawer" aria-label="Close">Close</button></div>
   <div class="msgs" id="msgs"><div class="msg a">Ask me about the genomes, diversity, inbreeding, ENA accessions, analyses, grants, map sites or project progress. I cite my sources and say so when something is not in the hub data.</div></div>
-  <form id="drawerForm"><input id="drawerQ" maxlength="300" placeholder="e.g. How inbred are captive turtles?" autocomplete="off"><button class="btn sm">Ask</button></form>
+  <form id="drawerForm"><input id="drawerQ" maxlength="300" placeholder="e.g. How inbred are captive turtles?" aria-label="Your question" autocomplete="off"><button class="btn sm">Ask</button></form>
 </section>
 <script src="/static/app.js"></script>
 </body>

@@ -56,35 +56,69 @@ const setTheme = t => { document.documentElement.dataset.theme = t; localStorage
 setTheme(localStorage.getItem("umt-theme") || "light");
 $("#themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 
+
+const ICO = {
+  dna: '<path d="M8 3c0 4 8 5 8 9s-8 5-8 9M16 3c0 4-8 5-8 9s8 5 8 9M9 6h6M9 18h6M8 12h8"/>',
+  db: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+  doc: '<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>',
+  news: '<path d="M5 5h11v14H7a2 2 0 0 1-2-2zM16 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"/>',
+  map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',
+  coin: '<circle cx="12" cy="12" r="8"/><path d="M14.500 9.500c-.5-1-1.500-1.500-2.500-1.500-1.400 0-2.500.8-2.500 2s1 1.700 2.500 2 2.500.8 2.500 2-1.100 2-2.500 2c-1 0-2-.5-2.500-1.500M12 6v2M12 16v2"/>',
+  pulse: '<path d="M3 12h4l2-6 4 12 2-6h6"/>',
+  up: '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
+};
+const ico = n => new Raw(`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`);
+const stepCls = st => st === "done" ? "done" : st === "running" ? "running" : "pending";
+const stepper = pipe => {
+  const last = pipe.reduce((a, p, i) => p.state === "done" ? i : a, -1);
+  return html`<div class="stepper" role="list"><span class="fillbar" style="width:${84 * Math.max(0, last) / Math.max(1, pipe.length - 1)}%"></span>
+    ${pipe.map(p => html`<div class="stp ${stepCls(p.state)}" role="listitem"><i></i><b>${p.step}</b><em>${p.state}</em></div>`)}</div>`;
+};
+const GROUPS = [["wild", "Wild", "var(--g-wild)"], ["captive_healthy", "Captive, healthy", "var(--g-healthy)"], ["captive_unhealthy", "Captive, unhealthy", "var(--g-unhealthy)"]];
+const frohPlot = samples => { // dot plot: F-ROH (%) by sample, grouped, direct-labelled; zero-based axis
+  const W = 560, H = 312, L = 150, R = 30, T = 24, max = 8, x = v => L + v / max * (W - L - R);
+  const grid = [0, 2, 4, 6, 8].map(v => html`<line x1="${x(v)}" x2="${x(v)}" y1="${T}" y2="${H - 40}" stroke="var(--line)"/><text x="${x(v)}" y="${H - 26}" text-anchor="middle" class="ax">${v}</text>`);
+  const rows = GROUPS.map(([g, label, c], gi) => { const y = T + 40 + gi * 62, ss = samples.filter(s => s.grp === g);
+    return html`<text x="${L - 16}" y="${y + 4}" text-anchor="end" class="rl">${label}</text><line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line-strong)" stroke-dasharray="2 5"/>
+      ${ss.map((s, i) => html`<circle cx="${x(s.froh_pct)}" cy="${y}" r="9" fill="${c}"/><text x="${x(s.froh_pct)}" y="${y + (i % 2 ? 28 : -16)}" text-anchor="middle" class="ax">${s.sample} ${s.froh_pct.toFixed(1)}</text>`)}`; });
+  return html`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Dot plot of inbreeding F-ROH in percent for six genomes: wild ${samples.filter(s => s.grp === "wild").map(s => s.froh_pct).join(" and ")}, captive higher." class="fp">${grid}${rows}<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle" class="ax">F-ROH (% of genome)</text></svg>`;
+};
+
 /* ---------- views ---------- */
 const V = {};
 V[""] = async () => {
-  const o = await api("/api/overview"), h = o.headline;
-  const kp = [[`${h.genomes} genomes`, `${range(h.depth_dedup)}x depth each`], [`${range(h.het_pct)} %`, "genome-wide heterozygosity"],
-    [`${range(h.froh_wild)} vs ${range(h.froh_captive)} %`, "inbreeding F-ROH: wild vs captive"], [`${h.unrelated_pairs[0]}/${h.unrelated_pairs[1]}`, "sample pairs unrelated"]];
-  const ex = ["How inbred are wild versus captive turtles?", "Where can I download the reads?", "Which analyses need 16S data?", "What is the heterozygosity?"];
+  const [o, S] = await Promise.all([api("/api/overview"), api("/api/samples")]), h = o.headline;
+  const stats = [[`${h.genomes}`, "whole genomes sequenced"], [`${range(h.depth_dedup)}x`, "depth per genome"], [`${range(h.het_pct)} %`, "genome-wide heterozygosity"], [`${h.unrelated_pairs[0]} of ${h.unrelated_pairs[1]}`, "sample pairs unrelated"]];
+  const ex = ["How inbred are wild versus captive turtles?", "Where can I download the reads?", "Which analyses need 16S data?", "Which grants fit sea turtle work?"];
+  const svc = [["01", "dna", "Request an analysis", `Choose from ${o.counts.analyses} bioinformatics analyses. The AI checks your request before a reviewer sees it.`, "#/analysis"],
+    ["02", "db", "Retrieve data", `${o.counts.samples} genomes, public ENA accessions and key results, each with its source file. Export as CSV.`, "#/data"],
+    ["03", "doc", "Submit a proposal", "Get an instant completeness score, related hub data and funders that may fit.", "#/proposals"]];
+  const more = [["up", "Submit data", "Register a sample you hold. Metadata only; a reviewer approves it first.", "#/submit"], ["news", "Research news", "Sea turtle papers and headlines, global and Malaysia.", "#/news"],
+    ["map", "Malaysia map", "Where the genomes were collected, and related localities.", "#/map"], ["coin", "Grants", "Funders whose own pages we checked.", "#/grants"], ["pulse", "Ongoing research", "Project status and analyses in progress.", "#/ongoing"]];
   show(view, html`
-  <section class="hero"><span class="chip">Chelonia mydas · first species</span>
-    <h1>Whole genomes of Malaysian green turtles, ready to ask.</h1>
-    <p>${h.genomes} adult female green turtles sequenced on the ${h.instrument} (${h.read_text}). Collected by the ${h.collected_by}. Ask a question, request an analysis, or submit a proposal.</p>
-    <form class="askbox" id="heroAsk"><input id="heroQ" maxlength="300" placeholder="Ask the Hub anything about the data…" aria-label="Ask the Hub" autocomplete="off"><button class="btn">Ask ✦</button></form>
-    <div class="sugg">${ex.map(q => html`<button type="button" data-q="${q}">${q}</button>`)}</div><p style="position:relative;z-index:1;margin:14px 0 0">${waBtn("Chat with SEATRU", "Hello SEATRU, I have a question about the Sea Turtle Genomics Hub.")}</p></section>
-  <div class="grid g4" style="margin:18px 0">
-    ${[["🧬","Request an analysis",`Pick from ${o.counts.analyses} analyses. The AI checks your request first.`,"#/analysis"],["🗂","Retrieve data",`${o.counts.samples} genomes, ENA accessions, key results, CSV export.`,"#/data"],
-       ["📤","Submit data","Register a sample you hold. Metadata only, reviewed before it goes public.","#/submit"],["📝","Submit a proposal","Instant completeness check, related data and funders that may fit.","#/proposals"],
-       ["📰","Research news","Global and Malaysian sea turtle research, papers and headlines.","#/news"],["🗺","Malaysia map","Sampling sites and submitted data on a map.","#/map"],
-       ["💰","Grants","Funders with links checked against their own pages.","#/grants"],["🔬","Ongoing research","Live project status and analyses in progress.","#/ongoing"]]
-      .map(([i, t, d, h]) => html`<a class="card tile" href="${h}"><div class="ico">${i}</div><b>${t}</b><span>${d}</span></a>`)}
-  </div>
-  <div class="grid g4">${kp.map(([b, s]) => html`<div class="card kpi"><b>${b}</b><span>${s}</span></div>`)}</div>
-  <div class="grid g2" style="margin-top:18px">
-    <div class="card"><h3>Project progress</h3><ul class="steps">${o.pipeline.map(p => html`<li>${p.step}${stat(p.state === "data downloaded" ? "under_review" : p.state)}</li>`)}</ul></div>
-    <div class="card"><h3>Species in the hub</h3>${o.species.map(s => html`<p><b>${s.name}</b> <i>${s.latin}</i><br><span class="note">${s.genomes} genomes · ${s.bioproject}</span></p>`)}
-      <p class="note">The hub is built to take more species from the department. Each new species uses the same pages and request flow.</p></div>
-  </div>`);
+  <section class="hero2"><div>
+      <span class="eyebrow">SEATRU · Universiti Malaysia Terengganu</span>
+      <h1><span>Sea turtle genomics,</span><span class="gradtext">ready to ask.</span></h1>
+      <p class="sub">${h.genomes} adult female green turtles sequenced on the ${h.instrument}, ${h.read_text}. Analysis support, data and research updates for students.</p>
+      <div class="cta"><a class="btn grad" href="#/analysis">Request an analysis <span class="arr" aria-hidden="true">↗</span></a><a class="btn alt" href="#/data">Explore the data</a></div>
+    </div>
+    <figure class="card fig" style="margin:0"><div class="head"><span class="label">Inbreeding by genome</span><b>Captive turtles carry more of their genome in runs of homozygosity</b></div>
+      <div class="legend">${GROUPS.map(([g, l, c]) => html`<span><i style="background:${c}"></i>${l}</span>`)}</div><div class="plot">${frohPlot(S.items)}</div>
+      <figcaption class="cap">F-ROH, % of genome · n = ${S.items.length} genomes · Source: Iter-1 analysis on rack, snapshot ${o.generated.slice(0, 10)}</figcaption></figure>
+  </section>
+  <section class="band askband"><div><span class="eyebrow">Ask the Hub</span><h2 style="font-size:2rem;line-height:1.1;margin:14px 0 8px">Answers from your data, with sources.</h2><p class="note" style="margin:0">Unknown questions get "not in the hub data", never a guess.</p></div>
+    <div><form class="askbox" id="heroAsk"><input id="heroQ" maxlength="300" placeholder="Ask about genomes, analyses, grants, the map…" aria-label="Ask the Hub" autocomplete="off"><button class="btn">Ask</button></form>
+    <div class="sugg">${ex.map(q => html`<button type="button" data-q="${q}">${q}</button>`)}</div></div></section>
+  <section class="stats">${stats.map(([b, s]) => html`<div class="stat"><b>${b}</b><span>${s}</span></div>`)}</section>
+  <div class="sec-head"><div><span class="label">What you can do</span><h2>Three ways we help.</h2></div></div>
+  <div class="grid g3">${svc.map(([i, ic, t, d, hr]) => html`<a class="card svc" href="${hr}"><div><div class="row" style="justify-content:space-between"><span class="idx">${i}</span>${ico(ic)}</div><h3>${t}</h3><p>${d}</p></div><span class="go">Open <span aria-hidden="true">↗</span></span></a>`)}</div>
+  <div class="sec-head"><div><span class="label">Explore the research</span><h2>Around the project.</h2></div><span class="spacer"></span>${waBtn("Chat with SEATRU", "Hello SEATRU, I have a question about the Genomics Hub.")}</div>
+  <nav class="rows" aria-label="Research sections">${more.map(([ic, t, d, hr]) => html`<a href="${hr}">${ico(ic)}<div><b>${t}</b><small>${d}</small></div><span class="go" aria-hidden="true">→</span></a>`)}</nav>
+  <section class="band"><div class="row" style="margin-bottom:22px"><div><span class="label">Project progress</span><h2 style="font-size:1.75rem;margin-top:8px">Green turtle genomes</h2></div><span class="spacer"></span><a class="btn alt sm" href="#/ongoing">Full status</a></div>${stepper(o.pipeline)}
+    <p class="note" style="margin:26px 0 0">Species in the hub: ${o.species.map(x => x.name + " (" + x.latin + ", " + x.genomes + " genomes, " + x.bioproject + ")").join("; ")}. More species can be added by the department.</p></section>`);
   $("#heroAsk").onsubmit = e => { e.preventDefault(); const q = $("#heroQ").value.trim(); if (q.length >= 2) { $("#heroQ").value = ""; ask(q); } };
   view.querySelectorAll(".sugg button").forEach(b => b.onclick = () => ask(b.dataset.q));
-  $("#foot").textContent = `Built from the rack analysis snapshot of ${o.generated.replace("T", " ")}. Research data only; not for clinical or veterinary diagnosis. Raw reads: ENA ${o.species[0].bioproject}.`;
+  $("#foot").textContent = `Built from the rack analysis snapshot of ${o.generated.replace("T", " ")}. Prototype. Research data only; not for clinical or veterinary diagnosis. Raw reads: ENA ${o.species[0].bioproject}.`;
 };
 
 V.analysis = async () => {
@@ -96,7 +130,7 @@ V.analysis = async () => {
       <div class="meta"><b>Needs:</b> ${a.inputs}</div><div class="meta"><b>You get:</b> ${a.output}</div>
       <button class="btn alt sm" data-pick="${a.key}">Request this</button></div>`)}`;
   show(view, html`<h2 class="page">Bioinformatics analysis</h2>
-  <p class="lead">Choose an analysis, describe your project, and the AI assistant tells you what is missing before you submit. A reviewer and Ibrahim approve each request; nothing runs automatically.</p><p>${waBtn("Ask SEATRU about analyses", "Hello SEATRU, I would like advice on a bioinformatics analysis.")}</p>
+  <p class="lead">Choose an analysis, describe your project, and the AI assistant tells you what is missing before you submit. A reviewer approves each request, and the Embryo team runs the pipelines only after a separate approval. Nothing runs automatically.</p><p>${waBtn("Ask SEATRU about analyses", "Hello SEATRU, I would like advice on a bioinformatics analysis.")}</p>
   <div class="tabs" id="dtf"><button class="on" data-f="">All data types</button>${A.data_types.filter(d => d !== "Other").map(d => html`<button data-f="${d}">${d}</button>`)}</div>
   <div class="grid g3" id="cat"></div>
   <div class="grid g2" style="margin-top:22px" id="reqArea">
@@ -148,14 +182,14 @@ V.data = async () => {
   const [S, D, F, L, SB] = await Promise.all([api("/api/samples"), api("/api/datasets"), api("/api/facts"), api("/api/literature"), api("/api/submissions/approved")]);
   let tab = "genomes", q = "", grp = "";
   const fmax = Math.max(...S.items.map(s => s.froh_pct)), hmax = Math.max(...S.items.map(s => s.het_pct));
-  const col = { wild: "var(--purple)", captive_healthy: "var(--orange)", captive_unhealthy: "var(--red)" };
+  const col = { wild: "var(--g-wild)", captive_healthy: "var(--g-healthy)", captive_unhealthy: "var(--g-unhealthy)" };
   const bar = (v, m, c) => html`<div class="row" style="gap:8px"><div class="bar2" style="flex:1"><i style="width:${100 * v / m}%;background:${c}"></i></div><span>${v}</span></div>`;
   const vals = v => { try { const x = JSON.parse(v); return Array.isArray(x) ? x.join(", ") : String(x); } catch { return v; } };
   const body = () => {
     if (tab === "genomes") {
       const rows = S.items.filter(s => (!grp || s.grp === grp) && (!q || JSON.stringify(s).toLowerCase().includes(q)));
       return html`<div class="row" style="margin-bottom:12px"><input id="sq" placeholder="Search samples…" value="${q}" style="max-width:260px"><select id="sg" style="max-width:220px"><option value="">All groups</option>${S.groups.map(g => html`<option ${g === grp ? "selected" : ""}>${g}</option>`)}</select><span class="spacer"></span><a class="btn alt sm" href="/api/export/samples.csv">⬇ CSV</a></div>
-      <table><thead><tr><th>Sample</th><th>Group</th><th class="n">Depth (x)</th><th>Het. (%)</th><th>F<sub>ROH</sub> (%)</th><th>mtDNA CR</th><th>ENA run</th></tr></thead><tbody>
+      <div class="legend" style="padding:0 0 12px">${GROUPS.map(([g, l, c]) => html`<span><i style="background:${c}"></i>${l}</span>`)}</div><table><thead><tr><th>Sample</th><th>Group</th><th class="n">Depth (x)</th><th>Het. (%)</th><th>F<sub>ROH</sub> (%)</th><th>mtDNA CR</th><th>ENA run</th></tr></thead><tbody>
       ${rows.map(s => html`<tr><td><b>${s.sample}</b></td><td><span class="dot g-${s.grp}"></span>${s.group_label}</td><td class="n">${num(s.depth_x)}</td><td>${bar(num(s.het_pct, 3), hmax, col[s.grp])}</td><td>${bar(num(s.froh_pct), fmax, col[s.grp])}</td><td>${s.cr_haplotype}</td>
         <td><a href="https://www.ebi.ac.uk/ena/browser/view/${s.ena_run}" target="_blank" rel="noopener">${s.ena_run}</a></td></tr>`)}</tbody></table>
       ${rows.length ? "" : html`<p class="note">No samples match.</p>`}<p class="note">Sample IDs only. Depth: autosomal mean, duplicates excluded. Values come from the rack analysis snapshot.</p>`;
@@ -205,7 +239,7 @@ V.proposals = async () => {
   };
 };
 function checkView(c) {
-  const colr = c.score >= 85 ? "var(--ok)" : c.score >= 60 ? "var(--orange)" : "var(--red)";
+  const colr = c.score >= 85 ? "var(--ok)" : c.score >= 60 ? "var(--indigo)" : "var(--bad)";
   return html`<h4>AI proposal check</h4><div class="row"><div class="ring" style="--p:${c.score};--c:${colr}"><span>${c.score}</span></div><div><b>${c.level}</b><br><span class="note">completeness score out of 100</span></div></div>
   ${c.flags.map(x => html`<p class="warn">${x}</p>`)}
   ${c.gaps.length ? html`<p style="margin:12px 0 2px"><b>To improve</b></p><ul>${c.gaps.map(g => html`<li>${g}</li>`)}</ul>` : html`<p class="ok">All sections look complete.</p>`}
@@ -253,7 +287,7 @@ V.review = async () => {
   let Q; try { Q = await api("/api/admin/queue", undefined, { "X-Admin-Token": tok }); } catch { sessionStorage.removeItem("umt-token"); return route(); }
   const act = (kind, r, flow) => html`<td>${(flow[r.status] || []).map(s => html`<button class="btn sm ${s === "rejected" || s === "changes_requested" ? "ghost" : "alt"}" data-kind="${kind}" data-ref="${r.ref}" data-s="${s}">${s.replace("_", " ")}</button> `)}</td>`;
   show(view, html`<div class="row"><h2 class="page">Reviewer queue</h2><span class="spacer"></span><button class="btn ghost sm" id="lo">Sign out</button></div>
-  <p class="lead">Moving a request to "running" only records the decision. Running analyses on rack stays a separate step that Ibrahim approves.</p>
+  <p class="lead">Moving a request to "running" only records the decision. Running a pipeline stays a separate step with its own approval.</p>
   <div class="card"><h3>Analysis requests (${Q.requests.length})</h3><div class="row" style="margin-bottom:8px"><input id="note" placeholder="Optional note for the student" style="flex:1"></div>
   <table><thead><tr><th>Ref</th><th>Student</th><th>Analysis / data</th><th>Summary</th><th>AI flags</th><th>Status</th><th>Action</th></tr></thead><tbody>${Q.requests.map(r => { const a = JSON.parse(r.ai_json || "{}"); return html`<tr><td><b>${r.ref}</b><br><span class="note">${r.created.slice(0, 10)}</span></td><td>${r.name}<br><span class="note">${r.email}<br>sup: ${r.supervisor || "-"}</span></td>
     <td>${r.analysis}<br><span class="note">${r.data_type}</span></td><td style="max-width:280px">${r.summary}</td><td class="note">${(a.missing || []).length} missing${(a.flags || []).length ? html`<br><b class="err">${a.flags.length} flag</b>` : ""}</td><td>${stat(r.status)}</td>${act("requests", r, RFLOW)}</tr>`; })}</tbody></table>${Q.requests.length ? "" : html`<p class="note">No requests yet.</p>`}</div>
@@ -268,17 +302,17 @@ V.review = async () => {
 let WA = ""; // SEATRU WhatsApp number (digits) from the server; empty = WhatsApp opens its own contact chooser
 const waLink = text => `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
 const waShare = text => `https://wa.me/?text=${encodeURIComponent(text)}`; // never uses SEATRU's number
-const waBtn = (label, text) => html`<a class="btn wa" href="${waLink(text)}" target="_blank" rel="noopener">💬 ${label}</a>`;
+const waBtn = (label, text) => html`<a class="btn wa" href="${waLink(text)}" target="_blank" rel="noopener">${label}</a>`;
 const fmtTime = ts => ts ? new Date(ts * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "";
 
 V.news = async () => {
   let scope = "global";
   show(view, html`<h2 class="page">Research news</h2><p class="lead">Sea turtle research from around the world and from Malaysia. Papers come from PubMed, headlines from public news feeds. Automatic results, not vetted by SEATRU.</p>
-    <div class="tabs" id="nt"><button class="on" data-s="global">🌍 Global</button><button data-s="malaysia">🇲🇾 Malaysia</button></div><div id="nbody"></div>`);
+    <div class="tabs" id="nt"><button class="on" data-s="global">Global</button><button data-s="malaysia">Malaysia</button></div><div id="nbody"></div>`);
   const badge = f => f.status === "fresh" ? html`<span class="st done">updated ${fmtTime(f.fetched)}</span>` : f.status === "stale" ? html`<span class="st under_review">saved copy from ${fmtTime(f.fetched)}</span>` : html`<span class="st rejected">feed unavailable</span>`;
   const list = (f, kind) => f.items.length ? html`<ul class="steps news">${f.items.map(i => html`<li style="display:block"><a href="${i.url}" target="_blank" rel="noopener"><b>${i.title}</b></a><br>
       <span class="note">${i.source}${i.authors ? " · " + i.authors : ""} · ${i.date}${i.doi ? html` · <a href="https://doi.org/${i.doi}" target="_blank" rel="noopener">doi</a>` : ""}</span>
-      <a class="note" href="${waShare(i.title + " " + i.url)}" target="_blank" rel="noopener" title="Share on WhatsApp"> · 💬 share</a></li>`)}</ul>`
+      <a class="note" href="${waShare(i.title + " " + i.url)}" target="_blank" rel="noopener" title="Share on WhatsApp"> · share on WhatsApp</a></li>`)}</ul>`
     : html`<p class="note">${f.status === "unavailable" ? "This feed could not be reached just now. Try again later; nothing is shown rather than guessing." : "No matching items."}</p>`;
   const load = async () => {
     show($("#nbody"), html`<div class="card"><div class="skel" style="width:50%"></div><br><div class="skel"></div></div>`);
@@ -298,7 +332,7 @@ V.map = async () => {
   const [M, G] = await Promise.all([fetch("/static/my_map.json").then(r => r.json()), api("/api/map")]);
   const px = (lon, lat) => [(lon - M.bbox[0]) * 100, (M.bbox[3] - lat) * 100];
   const pts = [...G.sites.map(s => ({ ...s, label: s.name, type: s.kind })), ...G.submissions.map(s => ({ name: `Sample ${s.sample_id}`, label: `Sample ${s.sample_id}`, type: "submission", lat: s.lat, lon: s.lon, note: `${s.species} · ${s.site} · ${s.data_type} · collected ${s.collected}`, source: "approved data submission" }))];
-  const KIND = { umt: ["SEATRU genome sites", "var(--purple)"], literature: ["Literature locality", "var(--orange)"], analysis: ["Analysis region", "var(--grey)"], submission: ["Submitted data", "var(--red)"] };
+  const KIND = { umt: ["SEATRU genome sites", "var(--plum)"], literature: ["Literature locality", "var(--indigo)"], analysis: ["Analysis region", "var(--dim)"], submission: ["Submitted data", "var(--teal)"] };
   const views = { all: "300 150 2100 800", pen: "300 240 650 640", bor: "1280 190 1100 700" };
   const SC = { all: 2.4, pen: 0.8, bor: 1.3 };
   const order = [...pts.keys()].sort((x, y) => (pts[y].type === "submission") - (pts[x].type === "submission")); // submitted data underneath, sites on top
@@ -319,7 +353,7 @@ V.map = async () => {
 
 V.grants = async () => {
   const G = await api("/api/grants"); let sc = "";
-  const cards = () => html`${G.items.filter(g => !sc || g.scope === sc).map(g => html`<div class="card acard"><div class="row"><h4 style="flex:1">${g.name}</h4><span class="pill">${g.scope === "malaysia" ? "🇲🇾 Malaysia" : "🌍 Global"}</span></div>
+  const cards = () => html`${G.items.filter(g => !sc || g.scope === sc).map(g => html`<div class="card acard"><div class="row"><h4 style="flex:1">${g.name}</h4><span class="pill">${g.scope === "malaysia" ? "Malaysia" : "Global"}</span></div>
     <div class="meta"><b>${g.funder}</b></div><p>${g.summary}</p><div class="meta note">Focus: ${g.focus} · page checked ${g.verified_on}</div>
     <div class="row"><a class="btn alt sm" href="${g.url}" target="_blank" rel="noopener">Open funder page ↗</a>${waBtn("Discuss", `Hello SEATRU, I am interested in the grant: ${g.name} (${g.funder}).`)}</div></div>`)}`;
   show(view, html`<h2 class="page">Grants and funding</h2><p class="lead">A directory of funders relevant to sea turtle and conservation genomics. ${G.note}</p>
@@ -335,8 +369,8 @@ V.ongoing = async () => {
   const done = O.pipeline.filter(p => p.state === "done").length;
   const cls = s => s === "done" ? "done" : s === "running" ? "running" : "under_review";
   show(view, html`<h2 class="page">Ongoing research</h2><p class="lead">Live status of the green turtle genome project and the analyses currently approved or running through the hub.</p>
-    <div class="grid g2"><div class="card"><h3>Green turtle genomes · ${done} of ${O.pipeline.length} steps done</h3>
-      <div class="bar2" style="height:12px;margin-bottom:12px"><i style="width:${100 * done / O.pipeline.length}%;background:var(--purple)"></i></div>
+    <div class="card" style="margin-bottom:20px"><h3>Green turtle genomes · ${done} of ${O.pipeline.length} steps done</h3>${stepper(O.pipeline)}</div><div class="grid g2"><div class="card"><h3>Step detail</h3>
+      <div class="bar2" style="height:12px;margin-bottom:12px"><i style="width:${100 * done / O.pipeline.length}%;background:var(--plum)"></i></div>
       <ul class="steps">${O.pipeline.map(p => html`<li>${p.step}<span class="st ${cls(p.state)}">${p.state}</span></li>`)}</ul></div>
     <div class="card"><h3>Through the hub</h3><div class="grid" style="grid-template-columns:1fr 1fr"><div class="kpi"><b>${O.proposals_accepted}</b><span>proposals accepted</span></div><div class="kpi"><b>${O.submissions_approved}</b><span>data submissions approved</span></div></div>
       <h3 style="margin-top:16px">Analyses approved or running</h3>
@@ -370,13 +404,20 @@ V.submit = async () => {
 };
 
 /* ---------- router ---------- */
+const EYEBROW = { analysis: "Bioinformatics analysis", data: "Data retrieval", proposals: "Proposal submission", news: "Research news", map: "Malaysia map", grants: "Grants and funding", ongoing: "Ongoing research", submit: "Data submission", track: "Track", team: "Team", review: "Reviewer" };
+$("#burger").onclick = () => { const n = $("#nav"); n.classList.toggle("open"); $("#burger").setAttribute("aria-expanded", n.classList.contains("open")); };
+addEventListener("click", e => { if (!e.target.closest("#nav details")) document.querySelectorAll("#nav details[open]").forEach(d => { d.open = false; }); });
 async function route() {
   const r = (location.hash.replace(/^#\/?/, "") || "").split("/")[0];
+  document.body.dataset.route = r;
   document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.r === r));
+  document.querySelectorAll("#nav details").forEach(d => { d.classList.toggle("on", !!d.querySelector("a.on")); d.open = false; });
+  $("#nav").classList.remove("open"); $("#burger").setAttribute("aria-expanded", "false");
   if (!(r in V)) return show(view, html`<div class="card"><h3>Not found</h3><a href="#/">Back to the overview</a></div>`);
   view.onclick = null; skeleton();
-  try { await V[r](); } catch (e) { show(view, html`<div class="card"><h3>Something went wrong</h3><p class="err">${e.message}</p></div>`); }
+  try { await V[r](); const hd = view.querySelector("h2.page"); if (hd && EYEBROW[r]) hd.insertAdjacentHTML("beforebegin", `<span class="eyebrow">${EYEBROW[r]}</span>`); } catch (e) { show(view, html`<div class="card"><h3>Something went wrong</h3><p class="err">${e.message}</p></div>`); }
   scrollTo(0, 0);
 }
 addEventListener("hashchange", route);
-(async () => { try { WA = (await api("/api/config")).whatsapp || ""; } catch { /* buttons fall back to the contact chooser */ } route(); })();
+(async () => { try { WA = (await api("/api/config")).whatsapp || ""; } catch { /* buttons fall back to the contact chooser */ }
+  show($("#footWa"), waBtn("Chat on WhatsApp", "Hello SEATRU, I have a question about the Genomics Hub.")); route(); })();

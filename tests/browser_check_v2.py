@@ -14,11 +14,11 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
     pg.on("console", lambda m: errs.append(("console", m.text)) if m.type == "error" else None)
     pg.on("response", lambda r: errs.append((r.status, r.url)) if r.status >= 400 else None)
-    pg.goto(BASE); pg.wait_for_selector(".hero")
+    pg.goto(BASE); pg.wait_for_selector(".hero2")
     print("THEME:", pg.evaluate("document.documentElement.dataset.theme"))
-    print("TILES:", pg.locator(".tile").count(), "NAV LINKS:", pg.locator("#nav a").count())
+    print("SERVICE CARDS:", pg.locator(".svc").count(), "| ROWS:", pg.locator(".rows a").count(), "| NAV LINKS:", pg.locator("#nav a").count(), "| SVG plot dots:", pg.locator(".fp circle").count())
     pg.screenshot(path=str(OUT / "1-overview-light.png"))
-    print("WA hero href:", pg.locator(".hero a.wa").get_attribute("href")[:60])
+    print("WA hero href:", pg.locator(".sec-head a.wa").get_attribute("href")[:60])
     for r in ("news", "map", "grants", "ongoing", "submit"):
         pg.goto(f"{BASE}/#/{r}"); pg.wait_for_timeout(500)
         if r == "news": pg.wait_for_selector("#nbody .news li", timeout=30000)
@@ -56,7 +56,7 @@ with sync_playwright() as p:
     print("PROPOSAL funders:", pg.locator("#pcheck a[href^='https']").count())
     # dark and mobile
     pg.click("#themeBtn"); pg.goto(BASE + "/#/map"); pg.wait_for_selector("#msvg .mk"); pg.screenshot(path=str(OUT / "6-map-dark.png"))
-    pg.click("#themeBtn"); pg.set_viewport_size({"width": 390, "height": 800}); pg.goto(BASE + "/#/"); pg.wait_for_selector(".hero"); pg.screenshot(path=str(OUT / "7-mobile.png"), full_page=True)
+    pg.click("#themeBtn"); pg.set_viewport_size({"width": 390, "height": 800}); pg.goto(BASE + "/#/"); pg.wait_for_selector(".hero2"); pg.screenshot(path=str(OUT / "7-mobile.png"), full_page=True)
     print("mobile horizontal overflow:", pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
     b.close()
 print("ERRORS:", errs)
