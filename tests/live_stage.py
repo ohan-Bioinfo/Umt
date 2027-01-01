@@ -1,4 +1,5 @@
-"""Live check of the deployed home figure. Reads nothing secret."""
+"""Live check of the deployed turtle-shaped home figure."""
+import math
 from playwright.sync_api import sync_playwright
 
 U = "https://umt-hub-production.up.railway.app"
@@ -9,9 +10,13 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.on("response", lambda r: errs.append((r.status, r.url)) if r.status >= 400 else None)
     pg.goto(U); pg.wait_for_selector("#stage canvas.fx"); pg.wait_for_timeout(1800)
-    print("stage running:", pg.evaluate("SeqStage.state().running"), "| theme:", pg.evaluate("document.documentElement.dataset.theme"))
-    box = pg.locator("#stage").bounding_box(); pg.mouse.move(box["x"] + box["width"] * 0.4, box["y"] + box["height"] * 0.3, steps=6); pg.wait_for_timeout(400)
-    print("hover card:", pg.inner_text(".stage-card").replace("\n", " | ")[:110])
+    st = pg.evaluate("SeqStage.state()"); print("running:", st["running"], "| particles:", st["particles"], "| theme:", pg.evaluate("document.documentElement.dataset.theme"))
+    box = pg.locator("#stage").bounding_box(); g = st["geom"]; seen = []
+    for u in (0.72, 0.25, -0.15, -0.62):
+        c, s = math.cos(g["th"]), math.sin(g["th"]); x, y = g["cx"] + g["S"] * u * c, g["cy"] + g["S"] * u * s
+        pg.mouse.move(box["x"] + x, box["y"] + y, steps=6); pg.wait_for_timeout(300); seen.append(pg.evaluate("SeqStage.state().stage"))
+    print("stage head->tail:", seen)
+    print("shape inside head / outside gap:", pg.evaluate("SeqStage.inside(0.86,0)"), not pg.evaluate("SeqStage.inside(0.2,0.85)"))
     for r in ("analysis", "data", "news", "map", "grants", "ongoing", "submit"):
         pg.goto(f"{U}/#/{r}"); pg.wait_for_timeout(500)
     print("stopped off home:", pg.evaluate("SeqStage.state()") is None)
