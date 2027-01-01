@@ -24,6 +24,9 @@ Env: `UMT_WHATSAPP` (SEATRU number, digits with country code; optional: without 
 ## v2 pages
 Light theme by default (dark toggle kept). **News** (PubMed papers + news-RSS headlines, Global/Malaysia, 6 h cache, stale/unavailable states, never invented), **Map** (offline SVG of Malaysia, sites coarse to 0.1 degree), **Grants** (5 funders checked against their own pages on 2027-01-01; no deadlines or amounts stated), **Ongoing** (project steps + approved/running analyses), **Submit data** (metadata only, reviewer approves, then shown under Data and on the map), **WhatsApp** click-to-chat buttons (official wa.me links, nothing automated). Map outlines: `python3 tools/build_map.py countries.geojson`.
 
+## Home figure
+`app/static/stage.js`: one modern hero figure in the Embryo style (particle orb, A/C/G/T letter field that lights up under the pointer, a card stepping through Reads / Alignment / Variants / Insight). The card numbers come from the project snapshot; letters and streams are decorative and labelled as illustrative. Pauses off-screen and when the tab is hidden; static under `prefers-reduced-motion` (hover reveal still works). Test: `tests/browser_stage.py` (scratch instance on :8796).
+
 ## Workflow and rules
 - Request: submitted → under_review → approved → running → done (or rejected). Proposal: draft → submitted → under_review → accepted | changes_requested.
 - Moving a request to "running" only records the decision. Nothing is launched on rack and no email is sent.
