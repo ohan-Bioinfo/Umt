@@ -27,8 +27,8 @@ with sync_playwright() as p:
     pg.click("#places li[data-i='0']"); print("place select:", pg.locator("#places li.sel").count() == 1)
     # ---- Data tab via deep link ----
     pg.goto(U + "/#/data/public"); pg.wait_for_selector("#pane table"); pg.wait_for_timeout(300)
-    print("data tab active:", pg.inner_text("#tabs .on"), "| rows malaysia scope:", pg.locator("#pane table").first.locator("tbody tr").count())
-    pg.click("[data-p=all]"); pg.wait_for_timeout(200); print("rows all scope:", pg.locator("#pane table").first.locator("tbody tr").count())
+    print("data tab active:", pg.inner_text("#tabs .on"), "| BioProject rows:", pg.locator("#pane table").first.locator("tbody tr").count())
+    print("no 'All species' button:", pg.locator("[data-p]").count() == 0, "| Singapore/Pacific text on page:", any(w in pg.inner_text("#pane") for w in ("Singapore", "Guam", "Samoa", "Pacific")))
     print("ours badge:", pg.locator("#pane .st.done").count(), "| records table rows:", pg.locator("#pane table").nth(1).locator("tbody tr").count())
     pg.screenshot(path=out + "data-public.png", full_page=False)
     # ---- full map page ----

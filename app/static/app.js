@@ -196,7 +196,7 @@ function triageView(t) {
 
 V.data = async () => {
   const [S, D, F, L, SB, PB] = await Promise.all([api("/api/samples"), api("/api/datasets"), api("/api/facts"), api("/api/literature"), api("/api/submissions/approved"), api("/api/public")]);
-  let tab = ["genomes", "datasets", "public", "results", "subs", "lit"].includes(location.hash.split("/")[2]) ? location.hash.split("/")[2] : "genomes", q = "", grp = "", pscope = "malaysia";
+  let tab = ["genomes", "datasets", "public", "results", "subs", "lit"].includes(location.hash.split("/")[2]) ? location.hash.split("/")[2] : "genomes", q = "", grp = "";
   const fmax = Math.max(...S.items.map(s => s.froh_pct)), hmax = Math.max(...S.items.map(s => s.het_pct));
   const col = { wild: "var(--g-wild)", captive_healthy: "var(--g-healthy)", captive_unhealthy: "var(--g-unhealthy)" };
   const bar = (v, m, c) => html`<div class="row" style="gap:8px"><div class="bar2" style="flex:1"><i style="width:${100 * v / m}%;background:${c}"></i></div><span>${v}</span></div>`;
@@ -215,21 +215,20 @@ V.data = async () => {
     if (tab === "results") return html`<div class="row" style="margin-bottom:12px"><span class="note">Every value shows the file it came from.</span><span class="spacer"></span><a class="btn alt sm" href="/api/export/facts.csv">⬇ CSV</a></div>
       <table><thead><tr><th>Result</th><th>Value</th><th>Source</th></tr></thead><tbody>${F.items.map(f => html`<tr><td>${f.key.replaceAll("_", " ")}</td><td>${vals(f.value).slice(0, 90)}</td><td class="note">${f.source}</td></tr>`)}</tbody></table>`;
     if (tab === "public") {
-      const rowsP = PB.items.filter(x => pscope === "all" || x.malaysia || x.singapore || x.own);
+      const rowsP = PB.items;
       return html`<p class="note" style="margin:0 0 12px">${PB.note}</p>
-        <div class="row" style="margin-bottom:12px"><div class="tabs" id="ps" style="margin:0"><button class="${pscope === "malaysia" ? "on" : ""}" data-p="malaysia">Malaysia and Singapore</button><button class="${pscope === "all" ? "on" : ""}" data-p="all">All species data (${new Set(PB.items.map(x => x.accession)).size} BioProjects)</button></div><span class="spacer"></span><a class="btn alt sm" href="/api/export/public.csv">Download CSV</a></div>
-        <table><thead><tr><th>BioProject</th><th>Type</th><th class="n">Runs</th><th class="n">Samples</th><th class="n">Gb</th><th>Countries</th><th>Title</th></tr></thead><tbody>${rowsP.map(x => html`<tr><td><a href="${x.url}" target="_blank" rel="noopener"><b>${x.accession}</b></a>${x.own ? html` <span class="st done">ours</span>` : ""}${x.malaysia && !x.own ? html` <span class="st running">Malaysia</span>` : ""}${x.singapore ? html` <span class="st">Singapore</span>` : ""}</td><td>${x.strategy}</td><td class="n">${x.runs}</td><td class="n">${x.samples}</td><td class="n">${x.gb}</td><td>${x.countries}</td><td>${x.title}</td></tr>`)}</tbody></table>
-        <h3 style="margin:26px 0 10px">Malaysia- and Singapore-linked records</h3><table><thead><tr><th>Record</th><th>Place</th><th>Detail</th></tr></thead><tbody>${PB.records.map(r => html`<tr><td>${accChip(r)}</td><td>${r.place}</td><td>${r.detail}<br><span class="note">checked ${r.verified}</span></td></tr>`)}</tbody></table>`;
+        <div class="row" style="margin-bottom:12px"><span class="label">Malaysia only</span><span class="spacer"></span><a class="btn alt sm" href="/api/export/public.csv">Download CSV</a></div>
+        <table><thead><tr><th>BioProject</th><th class="nw">Type</th><th class="n">Runs</th><th class="n">Samples</th><th class="n">Gb</th><th>Countries</th><th>Title</th></tr></thead><tbody>${rowsP.map(x => html`<tr><td><a href="${x.url}" target="_blank" rel="noopener"><b>${x.accession}</b></a>${x.own ? html` <span class="st done">ours</span>` : ""}${x.malaysia && !x.own ? html` <span class="st running">Malaysia</span>` : ""}</td><td class="nw">${x.strategy}</td><td class="n">${x.runs}</td><td class="n">${x.samples}</td><td class="n">${x.gb}</td><td class="nw">${x.countries}</td><td>${x.title}</td></tr>`)}</tbody></table>
+        <h3 style="margin:26px 0 10px">Records by place</h3><table><thead><tr><th>Record</th><th>Place</th><th>Detail</th></tr></thead><tbody>${PB.records.map(r => html`<tr><td>${accChip(r)}</td><td>${r.place}</td><td>${r.detail}<br><span class="note">checked ${r.verified}</span></td></tr>`)}</tbody></table>`;
     }
     if (tab === "subs") return SB.items.length ? html`<table><thead><tr><th>Sample</th><th>Species</th><th>Site</th><th>Collected</th><th>Type</th><th>Accession</th></tr></thead><tbody>${SB.items.map(x => html`<tr><td><b>${x.sample_id}</b></td><td>${x.species}</td><td>${x.site}</td><td>${x.collected}</td><td>${x.data_type}</td><td>${x.accession ? html`<a href="https://www.ebi.ac.uk/ena/browser/view/${x.accession}" target="_blank" rel="noopener">${x.accession}</a>` : "none yet"}</td></tr>`)}</tbody></table>` : html`<p class="note">No approved submissions yet. <a href="#/submit">Submit sample data</a>.</p>`;
     return html`<ul class="steps">${L.items.map(l => html`<li style="display:block"><b>${l.title}</b><br><span class="note">${l.authors.split(",").slice(0, 3).join(",")}${l.authors.split(",").length > 3 ? " et al." : ""} · ${l.journal} ${l.year}${l.doi ? html` · <a href="https://doi.org/${l.doi}" target="_blank" rel="noopener">doi</a>` : ""}</span></li>`)}</ul>`;
   };
   show(view, html`<h2 class="page">Data retrieval</h2><p class="lead">Browse genomes, public accessions, key results and literature. Open, sample-ID-level data only. Not sure where something is? Ask the Hub.</p><p>${waBtn("Ask SEATRU about data", "Hello SEATRU, I would like to access data from the Sea Turtle Genomics Hub.")} <a class="btn alt sm" href="#/submit">Submit data</a></p>
-    <div class="tabs" id="tabs">${[["genomes", "Genomes"], ["datasets", "Our ENA runs"], ["public", "Public BioProjects"], ["results", "Key results"], ["subs", "Submitted data"], ["lit", "Literature"]].map(([k, n]) => html`<button data-t="${k}" class="${k === tab ? "on" : ""}">${n}</button>`)}</div>
+    <div class="tabs" id="tabs">${[["genomes", "Genomes"], ["datasets", "Our ENA runs"], ["public", "Malaysia BioProjects"], ["results", "Key results"], ["subs", "Submitted data"], ["lit", "Literature"]].map(([k, n]) => html`<button data-t="${k}" class="${k === tab ? "on" : ""}">${n}</button>`)}</div>
     <div class="card" id="pane"></div>`);
   const draw = () => { show($("#pane"), body()); const sq = $("#sq"); if (sq) { sq.oninput = () => { q = sq.value.toLowerCase(); const p = sq.selectionStart; draw(); const n = $("#sq"); n.focus(); n.setSelectionRange(p, p); }; $("#sg").onchange = e => { grp = e.target.value; draw(); }; } };
   $("#tabs").onclick = e => { if (!e.target.dataset.t) return; tab = e.target.dataset.t; $("#tabs .on").classList.remove("on"); e.target.classList.add("on"); draw(); };
-  $("#pane").onclick = e => { const b = e.target.closest("[data-p]"); if (b) { pscope = b.dataset.p; draw(); } };
   draw();
 };
 
@@ -366,7 +365,7 @@ function mapKit(M, G) {
 const accChip = r => html`<a class="acc" href="${r.url}" target="_blank" rel="noopener" title="${r.title}. ${r.detail}"><b>${r.accession}</b><small>${r.kind}</small></a>`;
 function mapBlock(k, compact) {
   const { M, G, pts, KIND, views, drawDots } = k, v0 = compact ? "pen" : "all";
-  return html`<p class="note" style="margin:0 0 14px"><b>${G.public.studies} public <i>Chelonia mydas</i> BioProjects</b> (${G.public.runs.toLocaleString()} runs) are listed in the hub, ${G.public.malaysia_linked} linked to Malaysia. Markers show where the hub's own genomes and the Malaysia- and Singapore-linked public records come from. <a href="#/data/public">See all public BioProjects</a></p>
+  return html`<p class="note" style="margin:0 0 14px"><b>${G.public.studies} public BioProjects tied to Malaysia</b> are in the hub: the project's own and ${G.public.studies - 1} other public BioProjects. Markers show where they were collected. Records whose source gives only the country are listed under the map, not pinned. <a href="#/data/public">See the list</a></p>
     <div class="tabs" id="mv"><button class="${v0 === "all" ? "on" : ""}" data-v="all">All Malaysia</button><button class="${v0 === "pen" ? "on" : ""}" data-v="pen">Peninsular</button><button data-v="bor">Borneo</button></div>
     <div class="grid g2 ${compact ? "mapcompact" : ""}" style="grid-template-columns:${compact ? "1.7fr 1fr" : "2fr 1fr"};align-items:start"><div class="card" style="padding:10px;${compact ? "" : "position:sticky;top:120px"}"><svg id="msvg" viewBox="${views[v0]}" role="img" aria-label="Map of Malaysia with sampling sites" style="width:100%;height:auto;display:block">
       ${M.countries.filter(c => c.iso !== "MYS").map(c => html`<path d="${c.path}" class="land"/>`)}${M.countries.filter(c => c.iso === "MYS").map(c => html`<path d="${c.path}" class="my"/>`)}<g id="dots">${drawDots(v0)}</g></svg></div>

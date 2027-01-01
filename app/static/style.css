@@ -210,3 +210,4 @@ body[data-route=""] #fab{display:none}
 [data-theme=dark] #msvg .mlab{stroke:#0a1530}
 .unpl{border-top:1px solid var(--line);margin-top:14px}
 table th.n,table td.n{white-space:nowrap;text-align:right;padding-right:18px}
+td.nw,th.nw{white-space:nowrap}

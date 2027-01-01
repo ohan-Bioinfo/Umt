@@ -289,7 +289,7 @@ def create_app(data_dir: Optional[Path] = None, llm="auto", rate=20, news_fetch=
         if name == "facts":
             return _csv(rows("SELECT * FROM facts ORDER BY key"), ["key", "value", "source", "derivation"])
         if name == "public":
-            return _csv(rows("SELECT * FROM public_studies ORDER BY malaysia DESC, own DESC, gb DESC"), ["accession", "own", "strategy", "runs", "samples", "gb", "countries", "title", "url"])
+            return _csv(rows("SELECT * FROM public_studies ORDER BY own DESC, runs DESC"), ["accession", "own", "strategy", "runs", "samples", "gb", "countries", "title", "url"])
         if name == "datasets":
             return _csv(rows("SELECT * FROM datasets ORDER BY id"), ["kind", "accession", "title", "url", "note"])
         raise HTTPException(404, "Unknown export")
@@ -417,18 +417,16 @@ def create_app(data_dir: Optional[Path] = None, llm="auto", rate=20, news_fetch=
         unplaced = rows("SELECT accession,kind,title,detail,url,verified FROM public_records WHERE place='Malaysia (place not stated)' ORDER BY kind, accession")
         tot = conn.execute("SELECT COUNT(DISTINCT accession) n, SUM(runs) r FROM public_studies").fetchone()
         return dict(sites=sites, submissions=subs, unplaced=unplaced, public=dict(studies=tot["n"], runs=tot["r"], malaysia_linked=conn.execute("SELECT COUNT(DISTINCT accession) FROM public_studies WHERE malaysia=1").fetchone()[0], rows=conn.execute("SELECT COUNT(*) FROM public_studies").fetchone()[0]),
-                    note="Positions are rounded to 0.1 degree (about 10 km) to protect nesting sites. Singapore is a country-level marker.")
+                    note="Positions are rounded to 0.1 degree (about 10 km) to protect nesting sites. Only Malaysia-related records are shown.")
 
     @app.get("/api/public")
-    def public(scope: str = "all", q: str = ""):
-        st = rows("SELECT * FROM public_studies ORDER BY malaysia DESC, singapore DESC, own DESC, gb DESC")
-        if scope == "malaysia":
-            st = [x for x in st if x["malaysia"] or x["singapore"] or x["own"]]
+    def public(q: str = ""):
+        st = rows("SELECT * FROM public_studies ORDER BY own DESC, runs DESC")
         if q:
             ql = q.lower()[:60]
             st = [x for x in st if ql in json.dumps(x).lower()]
         return dict(items=st, records=rows("SELECT * FROM public_records ORDER BY place, kind, accession"),
-                    note="Metadata from the project's inventory of public Chelonia mydas data (ENA/SRA BioProjects, GenBank). Malaysia and Singapore records were re-checked against ENA and NCBI on 2027-01-01; the rest are from the 2026-12-30 inventory and are links to the source records, not copies.")
+                    note="Malaysia-related public records only (ENA/SRA BioProjects and GenBank), taken from the project inventory and re-checked against ENA and NCBI on 2027-01-01. Each entry links to the source record; the hub holds metadata, not copies of the data.")
 
     @app.get("/api/grants")
     def grants(scope: str = ""):
