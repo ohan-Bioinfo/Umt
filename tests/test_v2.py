@@ -121,7 +121,7 @@ def test_submission_admin_needs_token(cl):
 # ---------- map, grants, ongoing, config ----------
 def test_map_sites_are_coarse_and_sourced(cl):
     m = cl.get("/api/map").json()
-    assert len(m["sites"]) == 4 and all(s["source"] for s in m["sites"])
+    assert len(m["sites"]) == 5 and all(s["source"] for s in m["sites"])
     assert all(round(s["lat"], 1) == s["lat"] and round(s["lon"], 1) == s["lon"] for s in m["sites"])
     by = {s["name"]: s for s in m["sites"]}
     assert by["Chagar Hutang, Pulau Redang"]["samples"] == 2 and by["TCIC, Rantau Abang"]["samples"] == 4

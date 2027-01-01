@@ -122,6 +122,12 @@ def corpus(conn):
     for st in conn.execute("SELECT * FROM sites"):
         docs.append(dict(kind="site", title=st["name"], text=f"{st['note']} (about {st['lat']} N, {st['lon']} E, rounded to 0.1 degree)", source=st["source"], derivation="",
                          body=f"map site location where sampling locality {st['name']} {st['note']}"))
+    for ps in conn.execute("SELECT * FROM public_studies"):
+        docs.append(dict(kind="public_study", title=f"{ps['accession']} ({ps['strategy']})", text=f"{ps['title']}. {ps['runs']} runs, {ps['samples']} samples, {ps['gb']} Gb. Countries: {ps['countries']}. {ps['url']}", source="ENA public record (project inventory 2026-12-30)",
+                         derivation="", body=f"public bioproject sra ena study {ps['accession']} {ps['title']} {ps['countries']} {ps['strategy']} {'Malaysia Malaysian' if ps['malaysia'] else ''} {'Singapore' if ps['singapore'] else ''}"))
+    for pr in conn.execute("SELECT * FROM public_records"):
+        docs.append(dict(kind="public_record", title=f"{pr['kind']} {pr['accession']}", text=f"{pr['title']}. {pr['detail']} Place: {pr['place']}. {pr['url']}", source=f"{pr['kind']} record, checked {pr['verified']}", derivation="",
+                         body=f"public bioproject sra genbank record {pr['accession']} {pr['place']} {pr['title']} {pr['detail']} Malaysia Malaysian"))
     for sb in conn.execute("SELECT * FROM submissions WHERE status='approved'"):
         docs.append(dict(kind="submission", title=f"Submitted sample {sb['sample_id']}", text=f"{sb['species']}, {sb['site']}, collected {sb['collected']}, {sb['data_type']}, accession {sb['accession'] or 'none yet'}", source="approved data submission",
                          derivation="", body=f"submitted data sample {sb['sample_id']} {sb['species']} {sb['site']} {sb['data_type']} {sb['accession']}"))

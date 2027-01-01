@@ -195,6 +195,8 @@ def create_app(data_dir: Optional[Path] = None, llm="auto", rate=20, news_fetch=
     db.init(conn)
     snap = data_dir / "turtle_snapshot.json"
     db.seed(conn, snap if snap.exists() else ROOT / "data" / "turtle_snapshot.json")
+    pub = data_dir / "public_data.json"
+    db.seed_public(conn, pub if pub.exists() else ROOT / "data" / "public_data.json")
     tok_file = data_dir / ".admin_token"
     token = os.environ.get("UMT_ADMIN_TOKEN", "").strip()  # hosted: set as a secret variable
     if token and len(token) < 16:
@@ -286,6 +288,8 @@ def create_app(data_dir: Optional[Path] = None, llm="auto", rate=20, news_fetch=
             return _csv(rows("SELECT * FROM samples ORDER BY sample"), ["sample", "grp", "group_label", "ena_run", "weight_kg", "ccl_cm", "depth_x", "map_verdict", "het_pct", "froh_pct", "cr_haplotype"])
         if name == "facts":
             return _csv(rows("SELECT * FROM facts ORDER BY key"), ["key", "value", "source", "derivation"])
+        if name == "public":
+            return _csv(rows("SELECT * FROM public_studies ORDER BY malaysia DESC, own DESC, gb DESC"), ["accession", "own", "strategy", "runs", "samples", "gb", "countries", "title", "url"])
         if name == "datasets":
             return _csv(rows("SELECT * FROM datasets ORDER BY id"), ["kind", "accession", "title", "url", "note"])
         raise HTTPException(404, "Unknown export")
@@ -400,9 +404,31 @@ def create_app(data_dir: Optional[Path] = None, llm="auto", rate=20, news_fetch=
     def sitemap():
         sites = rows("SELECT * FROM sites ORDER BY id")
         for st in sites:
-            st["samples"] = conn.execute("SELECT COUNT(*) FROM samples WHERE grp LIKE ?", ("wild" if "Chagar" in st["name"] else "captive%",)).fetchone()[0] if st["kind"] == "umt" else None
+            umt = st["kind"] == "umt"
+            grp = "wild" if "Chagar" in st["name"] else "captive%"
+            st["samples"] = conn.execute("SELECT COUNT(*) FROM samples WHERE grp LIKE ?", (grp,)).fetchone()[0] if umt else None
+            recs = rows("SELECT accession,kind,title,detail,url,verified FROM public_records WHERE place=? ORDER BY kind, accession", st["name"])
+            if umt:  # this project's own deposit, by group
+                own = rows("SELECT sample, ena_run FROM samples WHERE grp LIKE ? ORDER BY sample", grp)
+                recs = [dict(accession="PRJEB123522", kind="BioProject", title="This project: whole-genome sequencing of six green turtles", detail=f"{len(own)} runs at this place: " + ", ".join(f"{o['sample']} ({o['ena_run']})" for o in own),
+                             url="https://www.ebi.ac.uk/ena/browser/view/PRJEB123522", verified="2027-01-01")] + recs
+            st["records"] = recs
         subs = rows("SELECT sample_id,species,site,collected,data_type,accession,lat,lon FROM submissions WHERE status='approved' AND lat IS NOT NULL")
-        return dict(sites=sites, submissions=subs, note="Positions are rounded to 0.1 degree (about 10 km) to protect nesting sites.")
+        unplaced = rows("SELECT accession,kind,title,detail,url,verified FROM public_records WHERE place='Malaysia (place not stated)' ORDER BY kind, accession")
+        tot = conn.execute("SELECT COUNT(DISTINCT accession) n, SUM(runs) r FROM public_studies").fetchone()
+        return dict(sites=sites, submissions=subs, unplaced=unplaced, public=dict(studies=tot["n"], runs=tot["r"], malaysia_linked=conn.execute("SELECT COUNT(DISTINCT accession) FROM public_studies WHERE malaysia=1").fetchone()[0], rows=conn.execute("SELECT COUNT(*) FROM public_studies").fetchone()[0]),
+                    note="Positions are rounded to 0.1 degree (about 10 km) to protect nesting sites. Singapore is a country-level marker.")
+
+    @app.get("/api/public")
+    def public(scope: str = "all", q: str = ""):
+        st = rows("SELECT * FROM public_studies ORDER BY malaysia DESC, singapore DESC, own DESC, gb DESC")
+        if scope == "malaysia":
+            st = [x for x in st if x["malaysia"] or x["singapore"] or x["own"]]
+        if q:
+            ql = q.lower()[:60]
+            st = [x for x in st if ql in json.dumps(x).lower()]
+        return dict(items=st, records=rows("SELECT * FROM public_records ORDER BY place, kind, accession"),
+                    note="Metadata from the project's inventory of public Chelonia mydas data (ENA/SRA BioProjects, GenBank). Malaysia and Singapore records were re-checked against ENA and NCBI on 2027-01-01; the rest are from the 2026-12-30 inventory and are links to the source records, not copies.")
 
     @app.get("/api/grants")
     def grants(scope: str = ""):
