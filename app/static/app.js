@@ -84,6 +84,12 @@ const frohPlot = samples => { // dot plot: F-ROH (%) by sample, grouped, direct-
   return html`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Dot plot of inbreeding F-ROH in percent for six genomes: wild ${samples.filter(s => s.grp === "wild").map(s => s.froh_pct).join(" and ")}, captive higher." class="fp">${grid}${rows}<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle" class="ax">F-ROH (% of genome)</text></svg>`;
 };
 
+const stageDefs = h => [
+  { key: "Reads", title: `${h.genomes} libraries, ${h.read_text}`, body: `Sequenced on the ${h.instrument}.` },
+  { key: "Alignment", title: `${range(h.depth_dedup)}x mean depth`, body: "Per genome, duplicates removed." },
+  { key: "Variants", title: `${range(h.snps_M)} million SNPs`, body: "Called by both variant callers." },
+  { key: "Insight", title: `F-ROH ${range(h.froh_wild)} % wild, ${range(h.froh_captive)} % captive`, body: "Share of the genome in runs of homozygosity." }];
+
 /* ---------- views ---------- */
 const V = {};
 V[""] = async () => {
@@ -102,20 +108,29 @@ V[""] = async () => {
       <p class="sub">${h.genomes} adult female green turtles sequenced on the ${h.instrument}, ${h.read_text}. Analysis support, data and research updates for students.</p>
       <div class="cta"><a class="btn grad" href="#/analysis">Request an analysis <span class="arr" aria-hidden="true">↗</span></a><a class="btn alt" href="#/data">Explore the data</a></div>
     </div>
-    <figure class="card fig" style="margin:0"><div class="head"><span class="label">Inbreeding by genome</span><b>Captive turtles carry more of their genome in runs of homozygosity</b></div>
-      <div class="legend">${GROUPS.map(([g, l, c]) => html`<span><i style="background:${c}"></i>${l}</span>`)}</div><div class="plot">${frohPlot(S.items)}</div>
-      <figcaption class="cap">F-ROH, % of genome · n = ${S.items.length} genomes · Source: Iter-1 analysis on rack, snapshot ${o.generated.slice(0, 10)}</figcaption></figure>
+    <figure class="stage" id="stage" style="margin:0" aria-label="Animated genome figure. Decorative. Use the stage buttons or hover the orb to read the project numbers.">
+      <canvas class="bg" aria-hidden="true"></canvas><canvas class="fx" aria-hidden="true"></canvas>
+      <svg class="orb-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="r0" cx="50" cy="50" r="48"/><circle class="r1" cx="50" cy="50" r="48"/><circle class="r2" cx="50" cy="50" r="44"/><circle class="r3" cx="50" cy="50" r="38"/></svg><i class="orb-core" aria-hidden="true"></i>
+      <div class="stage-card" aria-live="polite"></div>
+      <div class="stage-steps" role="group" aria-label="Analysis stages"><div class="stage-progress"></div>${stageDefs(h).map((sd, i) => html`<button type="button" aria-pressed="false"><i></i><span>${sd.key}</span></button>`)}</div>
+      <span class="stage-hint label">Hover the orb or the field</span>
+      <figcaption class="stage-cap">Illustrative figure. Letters and streams are decorative. Numbers in the card come from the project snapshot of ${o.generated.slice(0, 10)}.</figcaption></figure>
   </section>
   <section class="band askband"><div><span class="eyebrow">Ask the Hub</span><h2 style="font-size:2rem;line-height:1.1;margin:14px 0 8px">Answers from your data, with sources.</h2><p class="note" style="margin:0">Unknown questions get "not in the hub data", never a guess.</p></div>
     <div><form class="askbox" id="heroAsk"><input id="heroQ" maxlength="300" placeholder="Ask about genomes, analyses, grants, the map…" aria-label="Ask the Hub" autocomplete="off"><button class="btn">Ask</button></form>
     <div class="sugg">${ex.map(q => html`<button type="button" data-q="${q}">${q}</button>`)}</div></div></section>
   <section class="stats">${stats.map(([b, s]) => html`<div class="stat"><b>${b}</b><span>${s}</span></div>`)}</section>
+  <section class="band resultband"><div><span class="eyebrow">Result</span><h2 style="font-size:clamp(1.6rem,3vw,2.4rem);line-height:1.1;margin:14px 0 12px">Captive turtles carry more of their genome in runs of homozygosity.</h2>
+      <p class="note" style="font-size:15px">F-ROH is the share of the genome in long stretches where both copies are identical, a marker of inbreeding. Wild ${range(h.froh_wild)} %, captive ${range(h.froh_captive)} %. This is ${S.items.filter(x => x.grp === "wild").length} wild and ${S.items.filter(x => x.grp !== "wild").length} captive genomes: a small sample, not a population estimate.</p></div>
+    <figure class="card fig" style="margin:0"><div class="head"><span class="label">Inbreeding by genome</span></div><div class="legend">${GROUPS.map(([g, l, c]) => html`<span><i style="background:${c}"></i>${l}</span>`)}</div><div class="plot">${frohPlot(S.items)}</div>
+      <figcaption class="cap">F-ROH, % of genome · n = ${S.items.length} genomes · Source: Iter-1 analysis on rack, snapshot ${o.generated.slice(0, 10)}</figcaption></figure></section>
   <div class="sec-head"><div><span class="label">What you can do</span><h2>Three ways we help.</h2></div></div>
   <div class="grid g3">${svc.map(([i, ic, t, d, hr]) => html`<a class="card svc" href="${hr}"><div><div class="row" style="justify-content:space-between"><span class="idx">${i}</span>${ico(ic)}</div><h3>${t}</h3><p>${d}</p></div><span class="go">Open <span aria-hidden="true">↗</span></span></a>`)}</div>
   <div class="sec-head"><div><span class="label">Explore the research</span><h2>Around the project.</h2></div><span class="spacer"></span>${waBtn("Chat with SEATRU", "Hello SEATRU, I have a question about the Genomics Hub.")}</div>
   <nav class="rows" aria-label="Research sections">${more.map(([ic, t, d, hr]) => html`<a href="${hr}">${ico(ic)}<div><b>${t}</b><small>${d}</small></div><span class="go" aria-hidden="true">→</span></a>`)}</nav>
   <section class="band"><div class="row" style="margin-bottom:22px"><div><span class="label">Project progress</span><h2 style="font-size:1.75rem;margin-top:8px">Green turtle genomes</h2></div><span class="spacer"></span><a class="btn alt sm" href="#/ongoing">Full status</a></div>${stepper(o.pipeline)}
     <p class="note" style="margin:26px 0 0">Species in the hub: ${o.species.map(x => x.name + " (" + x.latin + ", " + x.genomes + " genomes, " + x.bioproject + ")").join("; ")}. More species can be added by the department.</p></section>`);
+  SeqStage.mount($("#stage"), stageDefs(h));
   $("#heroAsk").onsubmit = e => { e.preventDefault(); const q = $("#heroQ").value.trim(); if (q.length >= 2) { $("#heroQ").value = ""; ask(q); } };
   view.querySelectorAll(".sugg button").forEach(b => b.onclick = () => ask(b.dataset.q));
   $("#foot").textContent = `Built from the rack analysis snapshot of ${o.generated.replace("T", " ")}. Prototype. Research data only; not for clinical or veterinary diagnosis. Raw reads: ENA ${o.species[0].bioproject}.`;
@@ -414,7 +429,7 @@ async function route() {
   document.querySelectorAll("#nav details").forEach(d => { d.classList.toggle("on", !!d.querySelector("a.on")); d.open = false; });
   $("#nav").classList.remove("open"); $("#burger").setAttribute("aria-expanded", "false");
   if (!(r in V)) return show(view, html`<div class="card"><h3>Not found</h3><a href="#/">Back to the overview</a></div>`);
-  view.onclick = null; skeleton();
+  view.onclick = null; SeqStage.stop(); skeleton();
   try { await V[r](); const hd = view.querySelector("h2.page"); if (hd && EYEBROW[r]) hd.insertAdjacentHTML("beforebegin", `<span class="eyebrow">${EYEBROW[r]}</span>`); } catch (e) { show(view, html`<div class="card"><h3>Something went wrong</h3><p class="err">${e.message}</p></div>`); }
   scrollTo(0, 0);
 }
